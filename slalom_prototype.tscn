@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://ddk34tnexmby1"]
+
+[ext_resource type="Script" uid="uid://cdedp7map2pog" path="res://slalom_prototype.gd" id="1_proto"]
+
+[node name="SlalomPrototype" type="Node2D" unique_id=360963767]
+script = ExtResource("1_proto")
+side_grip = 9.0
+glide_drag = 1.0
+max_edge_angle_deg = 90.0
+edge_change_rate_deg = 720.0
+spray_start_turn_deg = -10.0
+spray_speed = 15.0
+spray_spread_deg = 15.0
+spray_lifetime = 1.0
+pixels_per_metre = 20.0
+trail_seconds = 0.3
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=127503925]
+
+[node name="Hud" type="CanvasLayer" parent="." unique_id=1745703407]
+
+[node name="Readout" type="Label" parent="Hud" unique_id=1936198844]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 480.0
+offset_bottom = 120.0
