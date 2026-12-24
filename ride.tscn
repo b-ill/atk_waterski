@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://ddk34tnexmby1"]
 
-[ext_resource type="Script" uid="uid://cdedp7map2pog" path="res://slalom_prototype.gd" id="1_proto"]
+[ext_resource type="Script" uid="uid://cdedp7map2pog" path="res://ride.gd" id="1_ride"]
 
-[node name="SlalomPrototype" type="Node2D" unique_id=360963767]
-script = ExtResource("1_proto")
+[node name="Ride" type="Node2D" unique_id=360963767]
+script = ExtResource("1_ride")
 side_grip = 9.0
 glide_drag = 1.0
 max_edge_angle_deg = 90.0

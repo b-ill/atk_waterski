@@ -3,7 +3,7 @@
 Run `python tools/make_art.py` from anywhere. Standard library only. All art is
 in centimetres, seen from above, bow / ski tip up, exported at 80 px per metre.
 Prints the handle position of each skier frame; if the pose changes, paste them
-into HANDLE_POINTS in slalom_prototype.gd.
+into HANDLE_POINTS in ride.gd.
 """
 import math
 from pathlib import Path

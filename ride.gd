@@ -1,5 +1,11 @@
+class_name Ride
 extends Node2D
-## Slalom feel prototype: boat on rails, skier on a rope, lean to set the edge.
+## The ride: boat on rails, skier on a rope, lean to set the edge.
+##
+## Two ways to use it. Run ride.tscn on its own (F6) and it is the feel sandbox:
+## it reads the input itself and shows the physics readout. Inside the game,
+## game.gd sets `driven` and calls step() with the lean each physics tick.
+## Either way the hand-tuned values are the ones saved in ride.tscn.
 ##
 ## World units are metres; the Camera2D's zoom is the pixels-per-metre scale,
 ## so everything in _draw() is authored in metres. The boat travels up the
@@ -90,6 +96,11 @@ const HANDLE_POINTS: Array[Vector2] = [
 @export_range(1.0, 50.0, 1.0, "suffix:m") var marker_spacing: float = 10.0
 @export_range(0.0, 10.0, 0.1, "suffix:s") var trail_seconds: float = 4.0
 
+## Set by the game: no input, readout or camera of its own.
+var driven := false
+## False once the skier has let go of the handle (wipeout).
+var holding_rope := true
+
 var boat_pos := Vector2.ZERO  ## The pylon; the hull is drawn around it.
 var skier_pos := Vector2.ZERO
 var skier_vel := Vector2.ZERO
@@ -99,6 +110,19 @@ var rope_taut := true
 var rope_load_g := 0.0  ## Smoothed, for the readout only.
 
 var _body_lean := 0.0  ## Drawn lean, -1 (full left) to 1 (full right).
+## How hard the ski is throwing spray, 0 to 1. The game drives sound from it.
+var spray_amount := 0.0
+## Turned off when the skier goes under in a wipeout.
+var skier_visible := true
+
+## Physics runs at a fixed rate; these are the positions blended between the
+## last two ticks, so motion stays smooth on any display refresh rate.
+var drawn_boat_pos := Vector2.ZERO
+var drawn_skier_pos := Vector2.ZERO
+
+var _prev_boat_pos := Vector2.ZERO
+var _prev_skier_pos := Vector2.ZERO
+var _droplet: ImageTexture
 var _trail := PackedVector2Array()
 var _spray_pos := PackedVector2Array()
 var _spray_vel := PackedVector2Array()
@@ -113,16 +137,28 @@ var _turn_rate := 0.0  ## Radians per second, smoothed; positive is turning righ
 func _ready() -> void:
 	# The art is drawn well below its native size, so sample its mipmaps.
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	RenderingServer.set_default_clear_color(Color(0.07, 0.25, 0.36))
+	_droplet = _make_droplet_texture()
 	_ensure_action(&"lean_left", [KEY_A, KEY_LEFT], -1.0)
 	_ensure_action(&"lean_right", [KEY_D, KEY_RIGHT], 1.0)
 	_ensure_action(&"restart", [KEY_R], 0.0)
-	_reset()
+	$Hud.visible = not driven
+	if not driven:
+		RenderingServer.set_default_clear_color(Color(0.07, 0.25, 0.36))
+		reset()
 
 
 func _physics_process(delta: float) -> void:
+	if driven:
+		return
 	if Input.is_action_just_pressed(&"restart"):
-		_reset()
+		reset()
+	step(delta, Input.get_axis(&"lean_left", &"lean_right"))
+
+
+## Advances the ride one tick. lean is -1 (full left) to 1 (full right).
+func step(delta: float, lean: float) -> void:
+	_prev_boat_pos = boat_pos
+	_prev_skier_pos = skier_pos
 
 	# Boat: constant speed on a straight line.
 	var boat_vel := BOAT_DIR * boat_speed
@@ -131,7 +167,6 @@ func _physics_process(delta: float) -> void:
 	# Edge: input sets a target ski angle, reached at a limited rate. Holding
 	# a direction drives the ski at the change rate; letting go lets it come
 	# back to straight at the (slower) return rate.
-	var lean := Input.get_axis(&"lean_left", &"lean_right")
 	var edge_rate_deg := edge_return_rate_deg if is_zero_approx(lean) else edge_change_rate_deg
 	var full_lean := _peak_attack_angle()
 	edge_angle = move_toward(edge_angle, lean * full_lean, deg_to_rad(edge_rate_deg) * delta)
@@ -158,7 +193,7 @@ func _physics_process(delta: float) -> void:
 	var to_skier := skier_pos - boat_pos
 	var distance := to_skier.length()
 	var pull_g := 0.0
-	rope_taut = distance >= rope_length
+	rope_taut = holding_rope and distance >= rope_length
 	if rope_taut:
 		var rope_dir := to_skier / distance
 		skier_pos = boat_pos + rope_dir * rope_length
@@ -184,7 +219,8 @@ func _physics_process(delta: float) -> void:
 		var sharpness := (rad_to_deg(absf(_turn_rate)) - spray_start_turn_deg) / turn_range
 		spray_intensity = clampf(sharpness, 0.0, 1.0) * minf(absf(edge_angle) / full_lean, 1.0)
 	var spray_dir := ski_heading.orthogonal() * signf(_turn_rate)
-	_update_spray(delta, spray_intensity, spray_dir)
+	spray_amount = spray_intensity if skier_visible else 0.0
+	_update_spray(delta, spray_amount, spray_dir)
 
 	_trail.append(skier_pos)
 	var max_points := int(trail_seconds * Engine.physics_ticks_per_second)
@@ -197,8 +233,15 @@ func _process(delta: float) -> void:
 	var lean_target := clampf(edge_angle / full_lean, -1.0, 1.0) if full_lean > 0.0 else 0.0
 	_body_lean = lerpf(_body_lean, lean_target, 1.0 - exp(-delta / maxf(body_lean_time, 0.001)))
 
+	var blend := Engine.get_physics_interpolation_fraction()
+	drawn_boat_pos = _prev_boat_pos.lerp(boat_pos, blend)
+	drawn_skier_pos = _prev_skier_pos.lerp(skier_pos, blend)
+	queue_redraw()
+	if driven:
+		return
+
 	camera.zoom = Vector2.ONE * pixels_per_metre
-	camera.position = boat_pos - BOAT_DIR * rope_length * 0.45
+	camera.position = drawn_boat_pos - BOAT_DIR * rope_length * 0.45
 	readout.text = (
 		"Boat %.0f km/h    Skier %.0f km/h\n" % [boat_speed * 3.6, skier_vel.length() * 3.6]
 		+ "Rope %.2f m    %s\n" % [rope_length, "load %.1f g" % rope_load_g if rope_taut else "SLACK"]
@@ -210,21 +253,11 @@ func _process(delta: float) -> void:
 		+ "Full lean %.1f deg\n" % rad_to_deg(_peak_attack_angle())
 		+ "A/D or arrows: lean    R: reset"
 	)
-	queue_redraw()
 
 
 func _draw() -> void:
-	var half_view := get_viewport_rect().size / pixels_per_metre * 0.5
-	var view := Rect2(camera.position - half_view, half_view * 2.0)
-	var mark_color := Color(1.0, 1.0, 1.0, 0.12)
-
-	# Reference lines fixed to the water, so speed is readable.
-	var y := floorf(view.position.y / marker_spacing) * marker_spacing
-	while y < view.end.y:
-		draw_line(Vector2(view.position.x, y), Vector2(view.end.x, y), mark_color, 0.1)
-		y += marker_spacing
-	draw_line(Vector2(0.0, view.position.y), Vector2(0.0, view.end.y), mark_color, 0.1)
-
+	if not driven:
+		_draw_reference_lines()
 	_draw_wake()
 
 	if _trail.size() >= 2:
@@ -233,15 +266,34 @@ func _draw() -> void:
 	# Spray: droplets grow and fade over their lifetime.
 	for i in _spray_age.size():
 		var life := _spray_age[i] / spray_lifetime
-		draw_circle(_spray_pos[i], lerpf(0.12, 0.4, life), Color(1.0, 1.0, 1.0, 0.75 * (1.0 - life)))
+		var radius := lerpf(0.12, 0.4, life)
+		# One shared texture, so the renderer can batch hundreds of droplets.
+		draw_texture_rect(_droplet, Rect2(_spray_pos[i] - Vector2.ONE * radius, Vector2.ONE * radius * 2.0),
+				false, Color(1.0, 1.0, 1.0, 0.75 * (1.0 - life)))
 
-	draw_texture_rect(BOAT_TEXTURE, Rect2(boat_pos + BOAT_RECT.position, BOAT_RECT.size), false)
+	draw_texture_rect(BOAT_TEXTURE, Rect2(drawn_boat_pos + BOAT_RECT.position, BOAT_RECT.size), false)
+	if not skier_visible:
+		return
 	var handle_pos := _draw_skier()
 
 	# The rope goes on top, over the transom and the skier's front leg. It is
 	# drawn to the handle; the physics rope ends at skier_pos, the ski's centre.
+	if not holding_rope:
+		return
 	var rope_color := Color(0.95, 0.85, 0.3) if rope_taut else Color(1.0, 0.35, 0.3)
-	draw_line(boat_pos, handle_pos, rope_color, 0.1)
+	draw_line(drawn_boat_pos, handle_pos, rope_color, 0.1)
+
+
+## Lines fixed to the water, so speed is readable in the sandbox.
+func _draw_reference_lines() -> void:
+	var half_view := get_viewport_rect().size / pixels_per_metre * 0.5
+	var view := Rect2(camera.position - half_view, half_view * 2.0)
+	var mark_color := Color(1.0, 1.0, 1.0, 0.12)
+	var y := floorf(view.position.y / marker_spacing) * marker_spacing
+	while y < view.end.y:
+		draw_line(Vector2(view.position.x, y), Vector2(view.end.x, y), mark_color, 0.1)
+		y += marker_spacing
+	draw_line(Vector2(0.0, view.position.y), Vector2(0.0, view.end.y), mark_color, 0.1)
 
 
 ## Draws the pose nearest the current body lean, turned to the ski's heading.
@@ -252,14 +304,14 @@ func _draw_skier() -> Vector2:
 	var pose_pixels := SKIER_TEXTURE.get_size() / Vector2(HANDLE_POINTS.size(), 1.0)
 	var angle := BOAT_DIR.angle_to(ski_heading)
 
-	draw_set_transform(skier_pos, angle, Vector2.ONE * skier_draw_scale)
+	draw_set_transform(drawn_skier_pos, angle, Vector2.ONE * skier_draw_scale)
 	draw_texture_rect_region(
 		SKIER_TEXTURE,
 		Rect2(-SKIER_FRAME_SIZE * 0.5, SKIER_FRAME_SIZE),
 		Rect2(Vector2(pose_pixels.x * pose, 0.0), pose_pixels)
 	)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	return skier_pos + HANDLE_POINTS[pose].rotated(angle) * skier_draw_scale
+	return drawn_skier_pos + HANDLE_POINTS[pose].rotated(angle) * skier_draw_scale
 
 
 ## The boat's wake: a V of two crests spreading from the stern, with a strip
@@ -270,7 +322,7 @@ func _draw_wake() -> void:
 	const STERN_OFFSET := 3.5  # Pylon to stern, matching the boat drawing.
 	const HULL_HALF_WIDTH := 1.0
 	const WASH_LENGTH := 5.5
-	var stern := boat_pos - BOAT_DIR * STERN_OFFSET
+	var stern := drawn_boat_pos - BOAT_DIR * STERN_OFFSET
 	var back := -BOAT_DIR
 	var side := BOAT_DIR.orthogonal()
 	var spread := tan(deg_to_rad(wake_half_angle_deg))
@@ -353,10 +405,32 @@ func _peak_attack_angle() -> float:
 	return atan(sqrt(minf(glide_drag / side_grip, 1.0)))
 
 
-func _reset() -> void:
+## The skier lets go: the rope no longer pulls and the ski coasts to a stop.
+func release_rope() -> void:
+	holding_rope = false
+
+
+func _make_droplet_texture() -> ImageTexture:
+	const SIZE := 32
+	var image := Image.create_empty(SIZE, SIZE, true, Image.FORMAT_RGBA8)
+	for y in SIZE:
+		for x in SIZE:
+			var from_centre := (Vector2(x, y) + Vector2(0.5, 0.5) - Vector2.ONE * SIZE * 0.5).length()
+			var alpha := clampf(SIZE * 0.5 - from_centre, 0.0, 1.0)
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
+func reset() -> void:
+	holding_rope = true
+	skier_visible = true
+	spray_amount = 0.0
 	boat_pos = Vector2.ZERO
 	skier_pos = boat_pos - BOAT_DIR * rope_length
 	skier_vel = BOAT_DIR * boat_speed
+	_prev_boat_pos = boat_pos
+	_prev_skier_pos = skier_pos
 	edge_angle = 0.0
 	_body_lean = 0.0
 	ski_heading = BOAT_DIR
