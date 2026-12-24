@@ -126,7 +126,7 @@ func _test_obstacles() -> void:
 
 func _test_scoring() -> void:
 	print("Scoring")
-	_check(Scoring.grade(0.5) == Scoring.Turn.TIGHT, "close is tight")
+	_check(Scoring.grade(0.2) == Scoring.Turn.TIGHT, "close is tight")
 	_check(Scoring.grade(3.0) == Scoring.Turn.WIDE, "far is wide")
 	var last := 0
 	for i in SPEEDS.size():
@@ -154,7 +154,7 @@ func _test_save(save: Node) -> void:
 
 
 ## The real scene: start, ski a clean pass on the autopilot, then stop steering
-## and check that three misses end the run and save it.
+## and check that the first missed buoy ends the run and saves it.
 func _test_game_loop(save: Node) -> void:
 	print("Game loop")
 	DirAccess.remove_absolute(TEST_SAVE)
@@ -174,16 +174,16 @@ func _test_game_loop(save: Node) -> void:
 	for i in 60 * 60:
 		_steer(pilot.lean(game.ride, game.course) if game.speed_index == first_speed else 0.0)
 		game._physics_process(TICK)
-		if game.speed_index > first_speed and game.misses == 0:
+		if game.speed_index > first_speed:
 			_check(game.score > 0, "points for the clean pass")
 		if game.state == RESULTS:
 			break
 	_steer(0.0)
 	_check(game.speed_index == first_speed + 1, "a clean pass speeds the boat up by one step")
-	_check(game.state == RESULTS, "three misses end the run")
+	_check(game.state == RESULTS, "one missed buoy ends the run")
 	_check(save.best_score() == game.score and game.score > 0, "the score is saved")
 	game.start_run()
-	_check(game.score == 0 and game.misses == 0, "ski again starts clean")
+	_check(game.score == 0, "ski again starts clean")
 	game.queue_free()
 	await process_frame
 	_sections_done += 1

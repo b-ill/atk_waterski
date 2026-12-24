@@ -11,7 +11,7 @@ signal gate_reached(is_exit: bool, passed: bool)
 ## means inside, which is a miss unless it is within `buoy_tolerance`.
 signal buoy_reached(index: int, rounded: bool, outside: float, buoy_position: Vector2)
 
-## The skier crossed the 3, 2 or 1 line before the entry gates.
+## The skier crossed the 3, 2 or 1 mark before the entry gates.
 signal countdown_reached(count: int)
 
 enum Mark { PENDING, GOOD, MISSED }
@@ -27,9 +27,10 @@ const OUTLINE := Color("1a0a3c")
 @export_range(10.0, 60.0, 0.5, "suffix:m") var gate_to_buoy: float = 27.0
 @export_range(20.0, 80.0, 0.5, "suffix:m") var buoy_spacing: float = 41.0
 @export_range(5.0, 16.0, 0.1, "suffix:m") var buoy_offset: float = 11.5
-## Half the gap in the gates and the boat lane. Real gates are 1.25 m; slightly
-## wider here so the buoys clear the hull as it is drawn.
-@export_range(1.0, 4.0, 0.05, "suffix:m") var gate_half_width: float = 2.1
+## Half the gap in the entry and exit gates. Real ones are 1.25 m.
+@export_range(1.0, 8.0, 0.05, "suffix:m") var gate_half_width: float = 3.15
+## Half the gap in the boat lane, wide enough to clear the hull as it is drawn.
+@export_range(1.0, 4.0, 0.05, "suffix:m") var lane_half_width: float = 2.1
 
 @export_group("Judging")
 ## How far inside a buoy still counts, since the ski is drawn larger than life.
@@ -40,14 +41,14 @@ const OUTLINE := Color("1a0a3c")
 @export_range(0.1, 1.0, 0.05, "suffix:m") var buoy_draw_radius: float = 0.7
 @export_range(0.1, 1.0, 0.05, "suffix:m") var guide_draw_radius: float = 0.5
 ## Width of the glowing strip outside the next buoy where the top score is.
-@export_range(0.0, 4.0, 0.1, "suffix:m") var sweet_spot_width: float = 0.7
+@export_range(0.0, 4.0, 0.1, "suffix:m") var sweet_spot_width: float = 0.4
 
 var entry_distance := 0.0
 var next_buoy := 0
 var marks: Array[Mark] = []
 var active := false
 
-## Metres between the 3, 2, 1 lines: one second of travel.
+## Metres between the 3, 2, 1 marks: one second of travel.
 var countdown_gap := 16.0
 
 var _next_count := 3
@@ -147,6 +148,8 @@ func _draw() -> void:
 
 func _draw_course(entry: float, course_marks: Array[Mark], current: bool) -> void:
 	_draw_start(entry, current)
+	_draw_checkers(entry)
+	_draw_checkers(entry + length())
 	for gate: float in [entry, entry + length()]:
 		for side: float in [-1.0, 1.0]:
 			_draw_buoy(Vector2(side * gate_half_width, -gate), guide_draw_radius * 1.3, GREEN)
@@ -154,7 +157,7 @@ func _draw_course(entry: float, course_marks: Array[Mark], current: bool) -> voi
 	for i in BUOY_COUNT:
 		var y := -(entry + gate_to_buoy + buoy_spacing * i)
 		for side: float in [-1.0, 1.0]:
-			_draw_buoy(Vector2(side * gate_half_width, y), guide_draw_radius, YELLOW)
+			_draw_buoy(Vector2(side * lane_half_width, y), guide_draw_radius, YELLOW)
 
 		var spot := Vector2(side_of(i) * buoy_offset, y)
 		var is_next := current and i == next_buoy
@@ -173,21 +176,20 @@ func _draw_course(entry: float, course_marks: Array[Mark], current: bool) -> voi
 					draw_line(spot - d, spot + d, RED, 0.25)
 
 
-## The start: 3, 2, 1 lines a second apart, a checkered line with inflatable
-## towers at the gates, then arrows out to buoy 1.
-func _draw_start(entry: float, current: bool) -> void:
-	const HALF := 16.0
-	const SQUARE := 1.0
+## A thin checkered strip between a pair of gate buoys.
+func _draw_checkers(gate: float) -> void:
+	const COLUMNS := 14
+	const DEPTH := 0.8
+	var cell := Vector2(gate_half_width * 2.0 / COLUMNS, DEPTH * 0.5)
 	for row in 2:
-		for column in int(HALF * 2.0 / SQUARE):
-			var dark := (row + column) % 2 == 0
-			draw_rect(Rect2(-HALF + column * SQUARE, -entry - row * SQUARE, SQUARE, SQUARE),
-					Color(OUTLINE, 0.85) if dark else Color(1.0, 1.0, 1.0, 0.95))
-	for side: float in [-1.0, 1.0]:
-		var foot := Vector2(side * 14.2, -entry)
-		draw_circle(foot, 1.75, OUTLINE)
-		for ring in 5:
-			draw_circle(foot, 1.5 - ring * 0.3, Color("ff2d95") if ring % 2 == 0 else YELLOW)
+		for column in COLUMNS:
+			draw_rect(Rect2(Vector2(-gate_half_width + column * cell.x, -gate + (row - 1) * cell.y), cell),
+					Color(OUTLINE, 0.85) if (row + column) % 2 == 0 else Color(1.0, 1.0, 1.0, 0.95))
+
+
+## The start: 3, 2, 1 a second apart, START past the gates, then arrows out to
+## buoy 1.
+func _draw_start(entry: float, current: bool) -> void:
 	_draw_lettering("START", Vector2(0.0, -entry - 4.6), 4.0, Color.WHITE)
 
 	if current:
@@ -195,8 +197,6 @@ func _draw_start(entry: float, current: bool) -> void:
 			var y := -(entry - countdown_gap * count)
 			var lit := count > _next_count
 			var color: Color = GREEN if lit else YELLOW
-			for dash in 16:
-				draw_rect(Rect2(-HALF + dash * 2.0, y - 0.15, 1.2, 0.3), Color(color, 0.75))
 			for side: float in [-1.0, 1.0]:
 				_draw_lettering(str(count), Vector2(side * 7.5, y - 2.4), 4.6, color)
 

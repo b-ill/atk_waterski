@@ -1,6 +1,6 @@
 class_name Hud
 extends Control
-## In-run display: score, speed, buoys, misses, big callouts and the slider.
+## In-run display: score, speed, buoys, big callouts and the slider.
 
 signal pause_pressed
 
@@ -8,8 +8,6 @@ const COLUMN := 720.0  ## Wide screens keep the layout in a centred column.
 
 var score := 0
 var buoy_marks: Array[Course.Mark] = []
-var misses_left := 3
-var misses_allowed := 3
 var slider: LeanSlider
 ## Where on the screen's width an obstacle is about to come into view.
 var warnings: PackedFloat32Array = []
@@ -21,6 +19,7 @@ var _multiplier_text: PunchText
 var _streak_text: PunchText
 var _callout: PunchText
 var _callout_small: PunchText
+var _notice: PunchText
 var _hint: PunchText
 var _pause: Button
 var _time := 0.0
@@ -34,9 +33,11 @@ func _ready() -> void:
 	_streak_text = _add(PunchText.make("", 34, PunchText.Look.GREEN, 0.0), 0.0, Rect2(-348, 148, 330, 44))
 	_callout = _add(PunchText.make("", 104, PunchText.Look.GOLD), 0.33, Rect2(-355, -80, 710, 150))
 	_callout_small = _add(PunchText.make("", 46, PunchText.Look.CYAN), 0.33, Rect2(-355, 62, 710, 64))
+	_notice = _add(PunchText.make("", 46, PunchText.Look.RED), 0.33, Rect2(-355, 130, 710, 64))
 	_hint = _add(PunchText.make("", 50, PunchText.Look.PLAIN), 1.0, Rect2(-355, -272, 710, 72))
 	_callout.hide()
 	_callout_small.hide()
+	_notice.hide()
 	_hint.hide()
 
 	slider = LeanSlider.new()
@@ -61,6 +62,7 @@ func reset() -> void:
 	_streak_text.text = ""
 	_callout.hide()
 	_callout_small.hide()
+	_notice.hide()
 	set_hint("")
 
 
@@ -92,6 +94,12 @@ func callout(big: String, small: String, look: PunchText.Look, hold := 0.55) -> 
 		_callout_small.text = small
 		_callout_small.rotation = _callout.rotation
 		_callout_small.punch(1.6, hold)
+
+
+## A line of its own below the callouts, so neither replaces the other.
+func notice(message: String) -> void:
+	_notice.text = message
+	_notice.punch(1.8, 1.3)
 
 
 func set_hint(message: String) -> void:
@@ -146,15 +154,3 @@ func _draw() -> void:
 			_:
 				draw_circle(at, 11.0, Color(1.0, 1.0, 1.0, 0.25))
 
-	# Misses left, as stars.
-	for i in misses_allowed:
-		var at := Vector2(left + 278.0 + i * 38.0, 98.0)
-		_draw_star(at, 19.0, Arcade.INK)
-		_draw_star(at, 13.0, Arcade.PINK if i < misses_left else Color(1.0, 1.0, 1.0, 0.15))
-
-
-func _draw_star(at: Vector2, radius: float, color: Color) -> void:
-	var points := PackedVector2Array()
-	for i in 10:
-		points.append(at + Vector2.from_angle(i * TAU / 10.0 - PI / 2.0) * radius * (1.0 if i % 2 == 0 else 0.5))
-	draw_colored_polygon(points, color)

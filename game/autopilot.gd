@@ -7,7 +7,7 @@ extends RefCounted
 ## How far before each buoy to swap edges, at the slowest boat speed and per
 ## extra km/h. Fitted against the values saved in ride.tscn: refit if those
 ## change much.
-const LEAD_AT_58 := 5.1
+const LEAD_AT_58 := 3.4
 const LEAD_PER_KMH := 0.15
 ## The same for the gates, where the aim is the middle rather than the far side.
 const GATE_LEAD_AT_58 := 12.6

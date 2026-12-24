@@ -5,8 +5,8 @@ extends RefCounted
 enum Turn { TIGHT, GOOD, WIDE }
 
 ## How far outside the buoy, in metres, still earns each grade.
-const TIGHT_WITHIN := 0.7
-const GOOD_WITHIN := 1.5
+const TIGHT_WITHIN := 0.4
+const GOOD_WITHIN := 0.8
 
 const TURN_POINTS: Array[int] = [300, 200, 100]
 const GATE_POINTS := 150

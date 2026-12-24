@@ -5,9 +5,10 @@ extends Node
 ## user:// is %APPDATA%/Godot/app_userdata/ATKWaterski on Windows and the
 ## browser's own storage on the web, so web scores stay with that browser.
 
-## The first version let you pick the starting speed, so its scores (save.cfg)
-## don't compare with these. That file is left alone.
-const DEFAULT_PATH := "user://scores.cfg"
+## Renamed whenever the rules change enough that old scores stop comparing.
+## Earlier files are left alone: save.cfg (chosen starting speed) and scores.cfg
+## (three misses).
+const DEFAULT_PATH := "user://scores_v3.cfg"
 const TOP_RUNS_KEPT := 5
 
 var path := DEFAULT_PATH

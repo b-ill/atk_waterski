@@ -11,7 +11,7 @@ const CALLS := {
 	Scoring.Turn.GOOD: ["TUBULAR!", "SWEET!", "RIPPIN'!", "RIGHT ON!"],
 	Scoring.Turn.WIDE: ["NICE!", "OK!", "WIDE!"],
 }
-const MISS_CALLS: Array[String] = ["BUMMER!", "DENIED!", "AS IF!", "NOT!"]
+const MISS_CALLS: Array[String] = ["BUMMER!", "DENIED!", "HARSH!"]
 const TURN_SOUNDS := {
 	Scoring.Turn.TIGHT: &"tight", Scoring.Turn.GOOD: &"good", Scoring.Turn.WIDE: &"wide",
 }
@@ -26,7 +26,6 @@ const WATER_PERIOD := 40.0  ## Must match PERIOD in water.gdshader.
 ## clean pass moves up one. 58 is the sport's top speed; the rest is pure arcade.
 ## After changing these or the ride, run tools/find_obstacle_spots.gd.
 @export var speeds_kmh: PackedInt32Array = [58, 64, 70, 76, 82, 88, 94, 100]
-@export_range(1, 9) var misses_allowed: int = 3
 
 @export_group("Obstacles")
 ## Chance of a swimmer or shark in each pass. The first pass never has one.
@@ -54,7 +53,6 @@ const WATER_PERIOD := 40.0  ## Must match PERIOD in water.gdshader.
 var state := State.TITLE
 var score := 0
 var speed_index := 0
-var misses := 0
 var streak := 0
 
 var _passes := 0
@@ -90,7 +88,6 @@ func _ready() -> void:
 	obstacles.hit.connect(_on_obstacle_hit)
 	obstacles.dodged.connect(_on_obstacle_dodged)
 	hud.pause_pressed.connect(set_paused.bind(true))
-	hud.misses_allowed = misses_allowed
 	title.start_pressed.connect(start_run)
 	results.again_pressed.connect(start_run)
 	results.menu_pressed.connect(show_title)
@@ -106,7 +103,7 @@ func show_title() -> void:
 	get_tree().paused = false
 	_enter(State.TITLE)
 	speed_index = 0
-	_pilot.sloppiness = 0.7
+	_pilot.sloppiness = 0.4
 	title.show_scores(false)
 	title.refresh()
 	_begin_ride()
@@ -118,7 +115,6 @@ func start_run() -> void:
 	_pilot.sloppiness = 0.0  # It now times the coaching hints.
 	speed_index = 0
 	score = 0
-	misses = 0
 	streak = 0
 	_passes = 0
 	_clean_passes = 0
@@ -243,6 +239,10 @@ func _on_gate_reached(is_exit: bool, passed: bool) -> void:
 		effects.ring(ride.skier_pos, 4.0, Arcade.GREEN)
 		if not is_exit:
 			hud.callout("GATES!", "", PunchText.Look.GREEN, 0.3)
+	elif state == State.SKIING:
+		# Costs the bonus, nothing more.
+		hud.notice("MISSED THE EXIT GATE!" if is_exit else "MISSED THE START GATE!")
+		Sfx.play(&"wide", 0.6)
 	if is_exit:
 		_finish_pass()
 
@@ -271,7 +271,9 @@ func _on_buoy_reached(index: int, rounded: bool, outside: float, at: Vector2) ->
 		_note_top_pass()
 	else:
 		var near := outside > -2.5
-		_lose_one("SO CLOSE!" if near else MISS_CALLS.pick_random() as String, "MISSED BUOY %d" % (index + 1))
+		var remark: String = "SO CLOSE!" if near else MISS_CALLS.pick_random()
+		_wipe_out("%s  MISSED BUOY %d" % [remark, index + 1])
+		return
 	hud.set_streak(streak)
 
 
@@ -283,25 +285,12 @@ func _on_countdown_reached(count: int) -> void:
 func _on_obstacle_hit(kind: Obstacles.Kind, at: Vector2) -> void:
 	effects.splash(at)
 	Sfx.play(&"splash")
-	var shark := kind == Obstacles.Kind.SHARK
-	_lose_one("CHOMP!" if shark else "WATCH IT!", "SHARK ATTACK" if shark else "MIND THE SWIMMER")
+	_wipe_out("CHOMP!  SHARK ATTACK" if kind == Obstacles.Kind.SHARK else "YOU HIT A SWIMMER!")
 
 
 func _on_obstacle_dodged(_kind: Obstacles.Kind, at: Vector2) -> void:
 	_award(Scoring.dodge_points(speed_index), at)
 	Sfx.play(&"gate", 1.2)
-
-
-## A missed buoy or a collision: both cost the same.
-func _lose_one(big: String, small: String) -> void:
-	streak = 0
-	misses += 1
-	_shake = 0.8
-	Sfx.play(&"miss")
-	hud.set_streak(streak)
-	hud.callout(big, small, PunchText.Look.RED)
-	if misses >= misses_allowed:
-		_wipe_out()
 
 
 ## The sport scores a run as buoys at a speed, such as 4 @ 55 km/h.
@@ -312,24 +301,22 @@ func _note_top_pass() -> void:
 		_top_buoys = _pass_buoys
 
 
+## Reaching the exit gates means all six were rounded: a miss ends the run.
 func _finish_pass() -> void:
 	_passes += 1
 	if state == State.SKIING:
-		if _pass_buoys == Course.BUOY_COUNT:
-			_clean_passes += 1
-			_award(Scoring.pass_points(_pass_tight, speed_index), ride.skier_pos + Vector2(0.0, -4.0))
-			var faster := speed_index < speeds_kmh.size() - 1
-			if faster:
-				speed_index += 1
-				hud.pop_multiplier()
-			hud.callout("PERFECT PASS!" if _pass_tight == Course.BUOY_COUNT else "CLEAN PASS!",
-					"FASTER!  %d KM/H" % speeds_kmh[speed_index] if faster else "TOP SPEED!",
-					PunchText.Look.PINK, 1.6)
-			Sfx.play(&"level_up")
-			effects.burst(ride.skier_pos, 40, 16.0, Vector2.UP * ride.boat_speed * 0.7)
-			_shake = 0.6
-		else:
-			hud.callout("%d OF 6" % _pass_buoys, "SAME SPEED AGAIN", PunchText.Look.CYAN, 1.4)
+		_clean_passes += 1
+		_award(Scoring.pass_points(_pass_tight, speed_index), ride.skier_pos + Vector2(0.0, -4.0))
+		var faster := speed_index < speeds_kmh.size() - 1
+		if faster:
+			speed_index += 1
+			hud.pop_multiplier()
+		hud.callout("PERFECT PASS!" if _pass_tight == Course.BUOY_COUNT else "CLEAN PASS!",
+				"FASTER!  %d KM/H" % speeds_kmh[speed_index] if faster else "TOP SPEED!",
+				PunchText.Look.PINK, 1.6)
+		Sfx.play(&"level_up")
+		effects.burst(ride.skier_pos, 40, 16.0, Vector2.UP * ride.boat_speed * 0.7)
+		_shake = 0.6
 	_begin_pass(-ride.skier_pos.y + target_speed() * turnaround_seconds)
 
 
@@ -349,12 +336,15 @@ func _award(points: int, at: Vector2) -> void:
 	tween.tween_callback(popup.queue_free)
 
 
-func _wipe_out() -> void:
+## One missed buoy or one collision ends the run.
+func _wipe_out(reason: String) -> void:
+	_shake = 0.8
+	Sfx.play(&"miss")
 	_camera_y = ride.boat_pos.y
 	_enter(State.WIPEOUT)
 	ride.release_rope()
 	hud.set_hint("")
-	hud.callout("WIPEOUT!", "THAT'S %d STRIKES" % misses, PunchText.Look.RED, 1.6)
+	hud.callout("WIPEOUT!", reason, PunchText.Look.RED, 1.6)
 
 
 func _finish_run() -> void:
@@ -386,7 +376,6 @@ func _update_hint() -> void:
 
 func _process(delta: float) -> void:
 	hud.buoy_marks = course.marks
-	hud.misses_left = misses_allowed - misses
 	hud.set_speed(ride.boat_speed * 3.6, Scoring.multiplier(speed_index))
 	_update_camera(delta)
 	_update_warnings()

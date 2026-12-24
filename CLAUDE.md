@@ -53,8 +53,9 @@ one-handed reach at the buoy may come later; not now.
   close to the buoy. If the ride is retuned, run the tests: they show how wide
   the skier passes each buoy at every speed, and refit `game/autopilot.gd`.
   Then rerun `tools/find_obstacle_spots.gd`, which keeps obstacles avoidable.
-- Every run starts at 58 km/h. The rope is 16 m, set in `ride.tscn`, and does not
-  change during a run. The rope is drawn in one constant colour.
+- Every run starts at 58 km/h. The rope is 14.25 m, set in `ride.tscn`, and does not
+  change during a run.
+  One missed buoy or collision ends the run; a missed gate only loses its bonus. The rope is drawn in one constant colour.
 - The water stays calm and low-contrast: it must not draw the eye.
 - The web export waits until the developer says the game is polished.
 - Long-term idea: 3-event skiing (slalom, jump, trick). Jump could reuse the

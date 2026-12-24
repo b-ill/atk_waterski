@@ -10,21 +10,20 @@ progress is in [WORKLOG.md](WORKLOG.md).
 
 1. **Title.** An autopilot skis behind the logo (arcade attract mode). Press SKI!
    Every run starts at 58 km/h, so scores compare.
-2. **Approach.** "HIT IT!" Pull out to the left as the 3, 2, 1 lines go by a second
-   apart, then cut right through the checkered start line and the gates.
+2. **Approach.** "HIT IT!" Pull out to the left as the 3, 2, 1 marks go by a second
+   apart, then cut right through the checkered start gates.
 3. **Course.** Gates, six buoys alternating right and left, gates. From the second
    pass on there may be a swimmer or a shark between two buoys.
-4. **Between passes.** All six buoys rounded: the boat speeds up and every
-   buoy is worth more. Otherwise the same speed again.
-5. **Three strikes** (missed buoys or collisions) end the run in a wipeout, then
-   results and best scores.
+4. **Between passes.** The boat speeds up and every buoy is worth more.
+5. **One wipeout** (a missed buoy or a collision) ends the run, then results and
+   best scores. Missing a gate only loses its bonus.
 
 ## Why it gets hard
 
-The rope is 16 m, the sport's first shortening from 18.25 m. A full-lean swing
-clears the buoys by about 2.4 m at 58 km/h and by 1 m at 100. Points reward
-passing close: within 0.7 m is best, and turning too early misses the buoy.
-The moment to swap sides also narrows, from 1.4 s of leeway to a quarter second.
+The rope is 14.25 m, the sport's second shortening from 18.25 m. A full-lean swing
+clears the buoys by about 1.3 m at 58 km/h, and at 100 only just reaches them.
+Points reward passing close: within 0.4 m is best, and turning too early misses.
+The moment to swap sides also narrows, from 1.2 s of leeway to about 0.2 s.
 
 Obstacles only appear at spots listed in `game/obstacle_spots.gd`. The tool that
 writes the list skis each gap at each speed 65 times, swapping sides at different

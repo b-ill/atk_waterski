@@ -1,5 +1,14 @@
 # Work log
 
+## 24 December 2026, second round
+
+One wipeout ends a run, 14.25 m rope, wider gates with a thin checkered strip
+between them (start and exit), no dashed countdown lines, a message for a missed
+gate. Obstacle spots, autopilot and turn grades refitted. Tried 15, 14.5 and
+14.25 m: every speed can still be skied at 14.25. **Checked:** tests, and
+screenshots of a run including both missed-gate messages. **Not checked:** a
+person playing it.
+
 ## 24 December 2026, after Bill's first play
 
 Fixed start at 58 km/h, 16 m rope, constant rope colour (it used to turn red when

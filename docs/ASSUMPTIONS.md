@@ -2,7 +2,8 @@
 
 ## Settled by Bill, 24 December
 
-Three misses, the title and the slang stay. The web export waits until the game is
+The title and the slang stay. One missed buoy or collision ends the run (this
+replaced three misses). A missed gate gets a message and costs only its bonus. The web export waits until the game is
 polished. Every run starts at the same speed, the water is calm, the rope is
 shorter and keeps one colour, lane markers are bigger, the start is marked, and
 there are occasional obstacles.
@@ -12,11 +13,11 @@ there are occasional obstacles.
 1. **Is 58 km/h the right place to start?** It is the men's tournament speed. Your
    own runs all started at 70, so it may feel slow to you, but the recipient has
    not practised. First entry of `speeds_kmh` on the Game node.
-2. **Is one strike the right price for hitting an obstacle?** It costs the same as
-   a missed buoy and ends the streak. The pass can still count as clean.
+2. **Should an obstacle end the run?** It counts as a wipeout, like a missed buoy.
 3. **Are obstacles frequent enough?** 60% of passes after the first have one, and
    from 76 km/h some have two. `obstacle_chance` and its neighbours on the Game node.
-4. **Is 16 m short enough?** The next tournament length is 14.25 m.
+4. **Is the rope short enough?** It is 14.25 m, the sport's second shortening. At the
+   next one, 13 m, expect the top speeds to become impossible.
 
 ## Assumptions
 
@@ -25,8 +26,8 @@ there are occasional obstacles.
   259 m overall, buoys 11.5 m off centre. The segment lengths match the official
   timing table in the 2018 IWWF rules. The 11.5 m offset is from general
   knowledge; I could not find it in the text of that document.
-- **Gates and boat lane** are 2.1 m either side, wider than real, so the buoys
-  clear the hull as drawn. Course node, `gate_half_width`.
+- **Gates** are 3.15 m either side and the boat lane 2.1 m, both wider than real.
+  Course node, `gate_half_width` and `lane_half_width`.
 - **Gates are a bonus, not a must.** In the sport missing the entry gates scores
   zero. Here they are worth points and cost nothing to miss.
 - **A graze counts.** Up to 0.4 m inside a buoy still counts as rounding it,
@@ -36,18 +37,18 @@ there are occasional obstacles.
   rather than going back and forth.
 - **Speeds** go from 58 km/h, the sport's top speed, in steps of 6 up to 100, which
   is fantasy.
-- **Rope** is 16 m, set in `ride.tscn` so the sandbox and the game match.
+- **Rope** is 14.25 m, set in `ride.tscn` so the sandbox and the game match.
 - **Obstacles** warn with a flashing sign while they are still off screen. Passing
   within 4 m without touching earns a small bonus.
 
 ### Scoring
-- Rounding a buoy: 300 within 0.7 m, 200 within 1.5 m, 100 beyond. Plus 10 for each
+- Rounding a buoy: 300 within 0.4 m, 200 within 0.8 m, 100 beyond. Plus 10 for each
   buoy already in the streak, up to 300.
 - Gates 150 each. All six buoys 1,000, or 2,000 if every turn was tight.
 - Everything is multiplied by the speed step: x1 at 58 km/h, x2 at 64, up to x8
   at 100. All in `game/scoring.gd`.
-- The top five runs are kept, in a new file (`scores.cfg`). Scores from the first
-  version are not comparable; they are still in `save.cfg` but no longer shown. There is no
+- The top five runs are kept, in a new file (`scores_v3.cfg`). Scores from
+  earlier rules are not comparable; they are still in `save.cfg` and `scores.cfg` but no longer shown. There is no
   name entry. On the web they are stored in that browser only.
 
 ### Controls
