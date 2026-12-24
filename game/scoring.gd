@@ -14,6 +14,7 @@ const CLEAN_PASS_POINTS := 1000
 const PERFECT_PASS_POINTS := 2000
 const STREAK_POINTS := 10
 const STREAK_CAP := 30
+const BASE_KMH := 58
 const DODGE_POINTS := 100
 
 
@@ -23,28 +24,29 @@ static func grade(outside: float) -> Turn:
 	return Turn.GOOD if outside <= GOOD_WITHIN else Turn.WIDE
 
 
-## Every step up in boat speed is worth one more times the points.
-static func multiplier(speed_index: int) -> int:
-	return speed_index + 1
+## Points grow with boat speed: x1 at 58 km/h and one more for every 6 above it,
+## however many steps the boat takes to get there.
+static func multiplier(kmh: int) -> int:
+	return maxi(1 + roundi((kmh - BASE_KMH) / 6.0), 1)
 
 
 ## `streak` counts the buoys rounded in a row before this one.
-static func buoy_points(turn: Turn, streak: int, speed_index: int) -> int:
-	return (TURN_POINTS[turn] + STREAK_POINTS * mini(streak, STREAK_CAP)) * multiplier(speed_index)
+static func buoy_points(turn: Turn, streak: int, kmh: int) -> int:
+	return (TURN_POINTS[turn] + STREAK_POINTS * mini(streak, STREAK_CAP)) * multiplier(kmh)
 
 
-static func gate_points(speed_index: int) -> int:
-	return GATE_POINTS * multiplier(speed_index)
+static func gate_points(kmh: int) -> int:
+	return GATE_POINTS * multiplier(kmh)
 
 
-static func dodge_points(speed_index: int) -> int:
-	return DODGE_POINTS * multiplier(speed_index)
+static func dodge_points(kmh: int) -> int:
+	return DODGE_POINTS * multiplier(kmh)
 
 
 ## Bonus for rounding all six; more if every turn was tight.
-static func pass_points(tight_turns: int, speed_index: int) -> int:
+static func pass_points(tight_turns: int, kmh: int) -> int:
 	var points := PERFECT_PASS_POINTS if tight_turns >= Course.BUOY_COUNT else CLEAN_PASS_POINTS
-	return points * multiplier(speed_index)
+	return points * multiplier(kmh)
 
 
 ## 12345 -> "12,345"

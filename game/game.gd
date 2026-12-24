@@ -23,9 +23,10 @@ const WATER_PERIOD := 40.0  ## Must match PERIOD in water.gdshader.
 
 @export_group("Rules")
 ## Boat speeds in km/h. Every run starts at the first, so scores compare; each
-## clean pass moves up one. 58 is the sport's top speed; the rest is pure arcade.
+## clean pass moves up one, 12 km/h at a time until the last. 58 is the sport's
+## top speed; the rest is pure arcade.
 ## After changing these or the ride, run tools/find_obstacle_spots.gd.
-@export var speeds_kmh: PackedInt32Array = [58, 64, 70, 76, 82, 88, 94, 100]
+@export var speeds_kmh: PackedInt32Array = [58, 70, 82, 94, 100]
 
 @export_group("Obstacles")
 ## Chance of a swimmer or shark in each pass. The first pass never has one.
@@ -234,7 +235,7 @@ func player_lean() -> float:
 
 func _on_gate_reached(is_exit: bool, passed: bool) -> void:
 	if state == State.SKIING and passed:
-		_award(Scoring.gate_points(speed_index), ride.skier_pos)
+		_award(Scoring.gate_points(speeds_kmh[speed_index]), ride.skier_pos)
 		Sfx.play(&"gate")
 		effects.ring(ride.skier_pos, 4.0, Arcade.GREEN)
 		if not is_exit:
@@ -256,7 +257,7 @@ func _on_buoy_reached(index: int, rounded: bool, outside: float, at: Vector2) ->
 
 	if rounded:
 		var turn := Scoring.grade(outside)
-		var points := Scoring.buoy_points(turn, streak, speed_index)
+		var points := Scoring.buoy_points(turn, streak, speeds_kmh[speed_index])
 		streak += 1
 		_buoys += 1
 		_pass_buoys += 1
@@ -289,7 +290,7 @@ func _on_obstacle_hit(kind: Obstacles.Kind, at: Vector2) -> void:
 
 
 func _on_obstacle_dodged(_kind: Obstacles.Kind, at: Vector2) -> void:
-	_award(Scoring.dodge_points(speed_index), at)
+	_award(Scoring.dodge_points(speeds_kmh[speed_index]), at)
 	Sfx.play(&"gate", 1.2)
 
 
@@ -306,7 +307,7 @@ func _finish_pass() -> void:
 	_passes += 1
 	if state == State.SKIING:
 		_clean_passes += 1
-		_award(Scoring.pass_points(_pass_tight, speed_index), ride.skier_pos + Vector2(0.0, -4.0))
+		_award(Scoring.pass_points(_pass_tight, speeds_kmh[speed_index]), ride.skier_pos + Vector2(0.0, -4.0))
 		var faster := speed_index < speeds_kmh.size() - 1
 		if faster:
 			speed_index += 1
@@ -376,7 +377,7 @@ func _update_hint() -> void:
 
 func _process(delta: float) -> void:
 	hud.buoy_marks = course.marks
-	hud.set_speed(ride.boat_speed * 3.6, Scoring.multiplier(speed_index))
+	hud.set_speed(ride.boat_speed * 3.6, Scoring.multiplier(speeds_kmh[speed_index]))
 	_update_camera(delta)
 	_update_warnings()
 	var moving := state == State.SKIING or state == State.WIPEOUT

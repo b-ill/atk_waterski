@@ -1,5 +1,10 @@
 # Work log
 
+## 24 December 2026, faster build-up
+
+The boat now gains 12 km/h per clean pass instead of 6: 58, 70, 82, 94, then the
+same 100 cap. A given speed is worth the same points as before. Tests pass.
+
 ## 24 December 2026, second round
 
 One wipeout ends a run, 14.25 m rope, wider gates with a thin checkered strip
