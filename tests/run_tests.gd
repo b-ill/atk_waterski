@@ -5,10 +5,13 @@ extends SceneTree
 
 const TICK := 1.0 / 60.0
 const TEST_SAVE := "user://test_save.cfg"
-const SECTIONS := 5
+const SECTIONS := 6
 ## Game.State values.
 const TITLE := 0
 const RESULTS := 3
+
+const SPEEDS: PackedInt32Array = [58, 64, 70, 76, 82, 88, 94, 100]
+const Finder := preload("res://tools/find_obstacle_spots.gd")
 
 var _failures := 0
 var _sections_done := 0
@@ -20,6 +23,7 @@ func _initialize() -> void:
 	save.path = TEST_SAVE
 	_test_course_is_skiable()
 	_test_judging()
+	_test_obstacles()
 	_test_scoring()
 	_test_save(save)
 	await _test_game_loop(save)
@@ -39,8 +43,7 @@ func _check(ok: bool, what: String) -> void:
 ## The autopilot rounds every buoy at every boat speed on the tuned ride.
 func _test_course_is_skiable() -> void:
 	print("Course is skiable at every speed")
-	var speeds: PackedInt32Array = [43, 46, 49, 52, 55, 58, 64, 70, 76, 82, 88, 94, 100]
-	for kmh in speeds:
+	for kmh in SPEEDS:
 		var ride: Ride = (load("res://ride.tscn") as PackedScene).instantiate()
 		var course := Course.new()
 		var pilot := Autopilot.new()
@@ -51,7 +54,7 @@ func _test_course_is_skiable() -> void:
 			rounded_count[0] += int(rounded))
 		ride.boat_speed = kmh / 3.6
 		ride.reset()
-		course.place(ride.rope_length + ride.boat_speed * 7.0)
+		course.place(ride.rope_length + ride.boat_speed * 7.0, ride.boat_speed)
 		while -ride.skier_pos.y < course.exit_distance() + 5.0:
 			var from := ride.skier_pos
 			ride.step(TICK, pilot.lean(ride, course))
@@ -86,12 +89,47 @@ func _test_judging() -> void:
 	_sections_done += 1
 
 
+## Every spot an obstacle can take still leaves a way round it on today's ride.
+func _test_obstacles() -> void:
+	print("Obstacles")
+	for kmh in SPEEDS:
+		var paths: Array[PackedVector2Array] = []
+		for step in 65:
+			paths.append(Finder.ski_gap(kmh, -16.0 + step * Finder.SWAP_STEP))
+		var tightest := INF
+		for spot: Vector2 in ObstacleSpots.SPOTS.get(kmh, []):
+			var clear: Array[bool] = []
+			for path in paths:
+				clear.append(not path.is_empty() and Finder.clears(path, spot))
+			tightest = minf(tightest, Finder.seconds(Finder.longest_run(clear), kmh))
+		print("  %3d km/h: %d spots, least leeway %.2f s" % [kmh, ObstacleSpots.SPOTS[kmh].size(), tightest])
+		_check(tightest >= Finder.MIN_WINDOW, "%d km/h obstacles can be avoided (rerun the spot finder)" % kmh)
+
+	var course := Course.new()
+	course.place(100.0)
+	var obstacles := Obstacles.new()
+	var log: Array[String] = []
+	obstacles.hit.connect(func(_k: Obstacles.Kind, _at: Vector2) -> void: log.append("hit"))
+	obstacles.dodged.connect(func(_k: Obstacles.Kind, _at: Vector2) -> void: log.append("dodged"))
+	for offset: float in [0.0, 3.0, 9.0]:
+		obstacles.clear()
+		obstacles.add(course, 1, 58)
+		var one: Obstacles.Obstacle = obstacles.active[0]
+		one.kind = Obstacles.Kind.SWIMMER
+		_check(one.home.y < -course.buoy_distance(1) and one.home.y > -course.buoy_distance(2), "sits between its buoys")
+		obstacles.check(one.home + Vector2(offset, 9.0), one.home + Vector2(offset, -9.0))
+	_check(" ".join(log) == "hit dodged", "struck, dodged, and too far away to count")
+	course.free()
+	obstacles.free()
+	_sections_done += 1
+
+
 func _test_scoring() -> void:
 	print("Scoring")
 	_check(Scoring.grade(0.5) == Scoring.Turn.TIGHT, "close is tight")
 	_check(Scoring.grade(3.0) == Scoring.Turn.WIDE, "far is wide")
 	var last := 0
-	for i in 13:
+	for i in SPEEDS.size():
 		var points := Scoring.buoy_points(Scoring.Turn.GOOD, 0, i)
 		_check(points > last, "a faster boat is worth more")
 		last = points
@@ -105,13 +143,12 @@ func _test_save(save: Node) -> void:
 	DirAccess.remove_absolute(TEST_SAVE)
 	save.load_from_disk()
 	for score: int in [500, 900, 100, 700, 300, 800]:
-		save.record_run({"score": score, "start_kmh": 49, "top_buoys": 3, "top_kmh": 49, "clean_passes": 0})
+		save.record_run({"score": score, "top_buoys": 3, "top_kmh": 49, "clean_passes": 0})
 	_check(save.top_runs.size() == 5, "keeps five runs")
 	save.load_from_disk()
 	_check(save.best_score() == 900, "best survives a reload")
 	_check(int(save.top_runs[4]["score"]) == 300, "sorted, lowest dropped")
-	_check(save.best_from(49) == 900 and save.best_from(58) == 0, "best per starting speed")
-	var run := {"score": 0, "start_kmh": 58, "top_buoys": 0, "top_kmh": 58, "clean_passes": 0}
+	var run := {"score": 0, "top_buoys": 0, "top_kmh": 58, "clean_passes": 0}
 	_check(save.record_run(run) == -1, "a zero is not a high score")
 	_sections_done += 1
 
@@ -129,6 +166,8 @@ func _test_game_loop(save: Node) -> void:
 	await process_frame
 	game.set_physics_process(false)  # Stepped by hand below, so it runs flat out.
 	_check(game.state == TITLE, "opens on the title")
+	_check(game.speeds_kmh == SPEEDS, "the tests cover the game's speeds")
+	game.obstacle_chance = 0.0
 	game.start_run()
 	var pilot := Autopilot.new()
 	var first_speed: int = game.speed_index

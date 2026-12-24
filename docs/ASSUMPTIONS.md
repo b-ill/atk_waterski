@@ -1,33 +1,22 @@
 # Assumptions and open questions
 
-Decisions made while building without the developer, newest context first where
-it matters. Each says where to change it.
+## Settled by Bill, 24 December
 
-## Questions for you
+Three misses, the title and the slang stay. The web export waits until the game is
+polished. Every run starts at the same speed, the water is calm, the rope is
+shorter and keeps one colour, lane markers are bigger, the start is marked, and
+there are occasional obstacles.
 
-1. **Is it too easy to survive?** With your tuned ride, holding a side always
-   swings the skier out to about 15 m, well past the buoys at 11.5 m, at every
-   speed up to about 90 km/h. Simulations also show you can switch sides more
-   than 20 m late and still round the next buoy at normal speeds. So speed
-   alone mostly shortens your reaction time. I made the *score* reward precision
-   instead (see Scoring). If you want survival itself to bite, shortening the
-   rope is the natural lever, and it is what the sport does after 58 km/h. The
-   ride already supports it (`rope_length`), and I left it at 18.25 m because
-   you asked for speed as the difficulty.
-2. **Do three misses feel right?** In the sport one miss ends the pass and your
-   turn. I allowed three so newcomers get a real run.
-   `misses_allowed` on the Game node; 1 is the authentic setting.
-3. **Is "ATK WATERSKI" the title you want on screen?** I took it from the project
-   name. If ATK is somebody's initials, they could also appear on the results or
-   the boat. The tagline "SIX BUOYS. NO MERCY." is mine.
-4. **Should slow starts score as high as fast ones?** Every pass you clear counts,
-   so starting at 43 km/h and climbing beats starting at 70 if you never miss.
-   Each starting speed keeps its own best score, which softens this.
-5. **Is the slang right for the recipient?** RADICAL, TUBULAR, GNARLY, AS IF and
-   so on are in the `CALLS` and `MISS_CALLS` lists in `game/game.gd`. A real
-   skier may have better in-jokes.
-6. **Where will the web build live?** The export is set up without threads, so
-   any plain static host should do. Nothing has been published.
+## Open questions
+
+1. **Is 58 km/h the right place to start?** It is the men's tournament speed. Your
+   own runs all started at 70, so it may feel slow to you, but the recipient has
+   not practised. First entry of `speeds_kmh` on the Game node.
+2. **Is one strike the right price for hitting an obstacle?** It costs the same as
+   a missed buoy and ends the streak. The pass can still count as clean.
+3. **Are obstacles frequent enough?** 60% of passes after the first have one, and
+   from 76 km/h some have two. `obstacle_chance` and its neighbours on the Game node.
+4. **Is 16 m short enough?** The next tournament length is 14.25 m.
 
 ## Assumptions
 
@@ -36,7 +25,7 @@ it matters. Each says where to change it.
   259 m overall, buoys 11.5 m off centre. The segment lengths match the official
   timing table in the 2018 IWWF rules. The 11.5 m offset is from general
   knowledge; I could not find it in the text of that document.
-- **Gates and boat lane** are 1.6 m either side, wider than real, so the buoys
+- **Gates and boat lane** are 2.1 m either side, wider than real, so the buoys
   clear the hull as drawn. Course node, `gate_half_width`.
 - **Gates are a bonus, not a must.** In the sport missing the entry gates scores
   zero. Here they are worth points and cost nothing to miss.
@@ -45,16 +34,20 @@ it matters. Each says where to change it.
 - **Buoy 1 is on the right**, so you pull out left and cut right through the gates.
 - **The boat never turns round.** Passes follow each other up an endless lake
   rather than going back and forth.
-- **Speeds** go 43 to 58 km/h in the sport's 3 km/h steps, then in steps of 6 up
-  to 100, which is fantasy. You may start from any speed up to 70.
+- **Speeds** go from 58 km/h, the sport's top speed, in steps of 6 up to 100, which
+  is fantasy.
+- **Rope** is 16 m, set in `ride.tscn` so the sandbox and the game match.
+- **Obstacles** warn with a flashing sign while they are still off screen. Passing
+  within 4 m without touching earns a small bonus.
 
 ### Scoring
-- Rounding a buoy: 300 within 1 m, 200 within 2.2 m, 100 beyond. Plus 10 for each
+- Rounding a buoy: 300 within 0.7 m, 200 within 1.5 m, 100 beyond. Plus 10 for each
   buoy already in the streak, up to 300.
 - Gates 150 each. All six buoys 1,000, or 2,000 if every turn was tight.
-- Everything is multiplied by the speed step: x1 at 43 km/h, x2 at 46, up to x13
+- Everything is multiplied by the speed step: x1 at 58 km/h, x2 at 64, up to x8
   at 100. All in `game/scoring.gd`.
-- The top five runs are kept, plus the best for each starting speed. There is no
+- The top five runs are kept, in a new file (`scores.cfg`). Scores from the first
+  version are not comparable; they are still in `save.cfg` but no longer shown. There is no
   name entry. On the web they are stored in that browser only.
 
 ### Controls

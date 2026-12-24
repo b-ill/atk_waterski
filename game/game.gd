@@ -22,12 +22,20 @@ const TURN_LOOKS := {
 const WATER_PERIOD := 40.0  ## Must match PERIOD in water.gdshader.
 
 @export_group("Rules")
-## Boat speeds in km/h, slowest first. Each clean pass moves up one. The sport
-## goes up in steps of 3 to 58; past that this is pure arcade.
-@export var speeds_kmh: PackedInt32Array = [43, 46, 49, 52, 55, 58, 64, 70, 76, 82, 88, 94, 100]
-## How many of those the player may start from.
-@export_range(1, 13) var start_choices: int = 8
+## Boat speeds in km/h. Every run starts at the first, so scores compare; each
+## clean pass moves up one. 58 is the sport's top speed; the rest is pure arcade.
+## After changing these or the ride, run tools/find_obstacle_spots.gd.
+@export var speeds_kmh: PackedInt32Array = [58, 64, 70, 76, 82, 88, 94, 100]
 @export_range(1, 9) var misses_allowed: int = 3
+
+@export_group("Obstacles")
+## Chance of a swimmer or shark in each pass. The first pass never has one.
+@export_range(0.0, 1.0, 0.05) var obstacle_chance: float = 0.6
+## From this speed there may be a second one, never in the next gap along.
+@export var second_obstacle_from_kmh := 76
+@export_range(0.0, 1.0, 0.05) var second_obstacle_chance: float = 0.4
+## How long before reaching an obstacle its warning sign may show.
+@export_range(1.0, 6.0, 0.1, "suffix:s") var warning_seconds: float = 4.0
 
 @export_group("Pacing")
 ## Boat travel time before the first gates, and between passes.
@@ -37,8 +45,8 @@ const WATER_PERIOD := 40.0  ## Must match PERIOD in water.gdshader.
 @export_range(0.5, 5.0, 0.1, "suffix:s") var wipeout_seconds: float = 2.4
 
 @export_group("View")
-## Metres that must fit on screen. The skier swings to about 15 m either side.
-@export var view_metres := Vector2(32.4, 56.0)
+## Metres that must fit on screen. The skier swings to about 14 m either side.
+@export var view_metres := Vector2(33.6, 56.0)
 ## Kept clear at the bottom of the screen for the slider, in canvas pixels.
 @export var slider_space := 215.0
 @export_range(0.3, 1.0, 0.05) var title_zoom: float = 0.65
@@ -49,7 +57,6 @@ var speed_index := 0
 var misses := 0
 var streak := 0
 
-var _start_index := 0
 var _passes := 0
 var _clean_passes := 0
 var _buoys := 0
@@ -65,6 +72,7 @@ var _pilot := Autopilot.new()
 
 @onready var ride: Ride = $Ride
 @onready var course: Course = $Course
+@onready var obstacles: Obstacles = $Obstacles
 @onready var effects: Effects = $Effects
 @onready var water: ColorRect = $WaterLayer/Water
 @onready var hud: Hud = $UI/Hud
@@ -78,27 +86,27 @@ var _pilot := Autopilot.new()
 func _ready() -> void:
 	course.gate_reached.connect(_on_gate_reached)
 	course.buoy_reached.connect(_on_buoy_reached)
+	course.countdown_reached.connect(_on_countdown_reached)
+	obstacles.hit.connect(_on_obstacle_hit)
+	obstacles.dodged.connect(_on_obstacle_dodged)
 	hud.pause_pressed.connect(set_paused.bind(true))
 	hud.misses_allowed = misses_allowed
 	title.start_pressed.connect(start_run)
-	title.speed_changed.connect(func(index: int) -> void: speed_index = index)
 	results.again_pressed.connect(start_run)
 	results.menu_pressed.connect(show_title)
 	pause_screen.resume_pressed.connect(set_paused.bind(false))
 	pause_screen.restart_pressed.connect(start_run)
 	pause_screen.menu_pressed.connect(show_title)
 
-	title.speeds = speeds_kmh
-	title.start_count = mini(start_choices, speeds_kmh.size())
-	title.index = clampi(SaveData.start_index, 0, title.start_count - 1)
+	title.start_kmh = speeds_kmh[0]
 	show_title()
 
 
 func show_title() -> void:
 	get_tree().paused = false
 	_enter(State.TITLE)
-	speed_index = title.index
-	_pilot.sloppiness = 1.2
+	speed_index = 0
+	_pilot.sloppiness = 0.7
 	title.show_scores(false)
 	title.refresh()
 	_begin_ride()
@@ -106,13 +114,9 @@ func show_title() -> void:
 
 func start_run() -> void:
 	get_tree().paused = false
-	if SaveData.start_index != title.index:
-		SaveData.start_index = title.index
-		SaveData.save_to_disk()
 	_enter(State.SKIING)
 	_pilot.sloppiness = 0.0  # It now times the coaching hints.
-	_start_index = title.index
-	speed_index = _start_index
+	speed_index = 0
 	score = 0
 	misses = 0
 	streak = 0
@@ -121,7 +125,7 @@ func start_run() -> void:
 	_buoys = 0
 	_tight = 0
 	_top_buoys = 0
-	_top_kmh = speeds_kmh[_start_index]
+	_top_kmh = speeds_kmh[0]
 	hud.reset()
 	_begin_ride()
 	hud.callout("HIT IT!", "%d KM/H" % speeds_kmh[speed_index], PunchText.Look.GOLD, 0.9)
@@ -144,6 +148,7 @@ func _begin_ride() -> void:
 	ride.boat_speed = target_speed()
 	ride.reset()
 	course.clear()
+	obstacles.clear()
 	effects.clear()
 	for popup in popups.get_children():
 		popup.queue_free()
@@ -153,7 +158,21 @@ func _begin_ride() -> void:
 func _begin_pass(entry_distance: float) -> void:
 	_pass_buoys = 0
 	_pass_tight = 0
-	course.place(entry_distance)
+	course.place(entry_distance, target_speed())
+	if state == State.SKIING and _passes > 0:
+		_scatter_obstacles()
+
+
+func _scatter_obstacles() -> void:
+	if randf() >= obstacle_chance:
+		return
+	var kmh := speeds_kmh[speed_index]
+	var gap := randi_range(0, Course.BUOY_COUNT - 2)
+	obstacles.add(course, gap, kmh)
+	if kmh >= second_obstacle_from_kmh and randf() < second_obstacle_chance:
+		# Any gap but this one and its neighbours, so each has room to recover.
+		var others := range(Course.BUOY_COUNT - 1).filter(func(g: int) -> bool: return absi(g - gap) > 1)
+		obstacles.add(course, others.pick_random(), kmh)
 
 
 ## The boat's speed for the current level, in metres per second.
@@ -205,6 +224,8 @@ func _physics_process(delta: float) -> void:
 	if state != State.WIPEOUT:
 		course.check(from, ride.skier_pos)
 	if state == State.SKIING:
+		obstacles.check(from, ride.skier_pos)
+	if state == State.SKIING:
 		_update_hint()
 
 
@@ -249,16 +270,38 @@ func _on_buoy_reached(index: int, rounded: bool, outside: float, at: Vector2) ->
 		Sfx.play(TURN_SOUNDS[turn], pow(2.0, index / 12.0))
 		_note_top_pass()
 	else:
-		streak = 0
-		misses += 1
-		_shake = 0.7
-		Sfx.play(&"miss")
 		var near := outside > -2.5
-		hud.callout("SO CLOSE!" if near else MISS_CALLS.pick_random() as String,
-				"MISSED BUOY %d" % (index + 1), PunchText.Look.RED)
-		if misses >= misses_allowed:
-			_wipe_out()
+		_lose_one("SO CLOSE!" if near else MISS_CALLS.pick_random() as String, "MISSED BUOY %d" % (index + 1))
 	hud.set_streak(streak)
+
+
+func _on_countdown_reached(count: int) -> void:
+	if state == State.SKIING:
+		Sfx.play(&"click", 1.0 + 0.15 * (3 - count))
+
+
+func _on_obstacle_hit(kind: Obstacles.Kind, at: Vector2) -> void:
+	effects.splash(at)
+	Sfx.play(&"splash")
+	var shark := kind == Obstacles.Kind.SHARK
+	_lose_one("CHOMP!" if shark else "WATCH IT!", "SHARK ATTACK" if shark else "MIND THE SWIMMER")
+
+
+func _on_obstacle_dodged(_kind: Obstacles.Kind, at: Vector2) -> void:
+	_award(Scoring.dodge_points(speed_index), at)
+	Sfx.play(&"gate", 1.2)
+
+
+## A missed buoy or a collision: both cost the same.
+func _lose_one(big: String, small: String) -> void:
+	streak = 0
+	misses += 1
+	_shake = 0.8
+	Sfx.play(&"miss")
+	hud.set_streak(streak)
+	hud.callout(big, small, PunchText.Look.RED)
+	if misses >= misses_allowed:
+		_wipe_out()
 
 
 ## The sport scores a run as buoys at a speed, such as 4 @ 55 km/h.
@@ -311,21 +354,19 @@ func _wipe_out() -> void:
 	_enter(State.WIPEOUT)
 	ride.release_rope()
 	hud.set_hint("")
-	hud.callout("WIPEOUT!", "THAT'S %d MISSES" % misses, PunchText.Look.RED, 1.6)
+	hud.callout("WIPEOUT!", "THAT'S %d STRIKES" % misses, PunchText.Look.RED, 1.6)
 
 
 func _finish_run() -> void:
-	var start_kmh := speeds_kmh[_start_index]
 	var run := {
-		"score": score, "start_kmh": start_kmh, "top_buoys": _top_buoys,
+		"score": score, "top_buoys": _top_buoys,
 		"top_kmh": _top_kmh, "clean_passes": _clean_passes,
 	}
-	var beat_start_best := score > SaveData.best_from(start_kmh)
 	var place := SaveData.record_run(run)
 	var shown := run.duplicate()
 	shown.merge({"buoys": _buoys, "tight": _tight})
 	_enter(State.RESULTS)
-	results.present(shown, place, beat_start_best)
+	results.present(shown, place)
 
 
 ## Coaches the player through the first pass of a run.
@@ -348,6 +389,7 @@ func _process(delta: float) -> void:
 	hud.misses_left = misses_allowed - misses
 	hud.set_speed(ride.boat_speed * 3.6, Scoring.multiplier(speed_index))
 	_update_camera(delta)
+	_update_warnings()
 	var moving := state == State.SKIING or state == State.WIPEOUT
 	var top := speeds_kmh[-1] / 3.6
 	Sfx.set_ride(ride.boat_speed / top if moving else 0.0, ride.spray_amount if moving else 0.0, delta)
@@ -379,6 +421,19 @@ func _update_camera(delta: float) -> void:
 	shader.set_shader_parameter("view_size", view)
 
 
+## Flags obstacles that are above the screen or behind the score slab.
+func _update_warnings() -> void:
+	var signs := PackedFloat32Array()
+	if state == State.SKIING:
+		var to_screen := get_viewport().get_canvas_transform()
+		for obstacle in obstacles.active:
+			var spot: Vector2 = to_screen * obstacle.home
+			var seconds := (ride.skier_pos.y - obstacle.home.y) / ride.boat_speed
+			if spot.y < 150.0 and seconds < warning_seconds:
+				signs.append(spot.x)
+	hud.warnings = signs
+
+
 ## Diagonal colour bars sweep off the screen when a new scene of play begins.
 func _play_wipe() -> void:
 	wipe.show()
@@ -399,10 +454,6 @@ func _unhandled_input(event: InputEvent) -> void:
 					title.show_scores(false)
 			elif event.is_action_pressed(&"ui_accept"):
 				start_run()
-			elif event.is_action_pressed(&"lean_left"):
-				title.change_speed(-1)
-			elif event.is_action_pressed(&"lean_right"):
-				title.change_speed(1)
 		State.SKIING:
 			if event.is_action_pressed(&"pause"):
 				set_paused(true)

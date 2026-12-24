@@ -1,5 +1,6 @@
 shader_type canvas_item;
-// Flat-colour arcade water, fixed to the world so the boat's speed reads.
+// Calm water, fixed to the world: a flat colour with a faint swell and a few
+// short ripples, just enough to read the boat's speed against.
 
 // World position of the screen's top-left corner, and the screen's size, in
 // metres. origin.y is wrapped by game.gd to one PERIOD, so precision holds up
@@ -8,33 +9,39 @@ uniform vec2 origin = vec2(0.0);
 uniform vec2 view_size = vec2(32.0, 56.0);
 uniform float shore_x = 34.0;
 
-uniform vec3 deep : source_color = vec3(0.0, 0.30, 0.74);
-uniform vec3 mid : source_color = vec3(0.0, 0.37, 0.82);
-uniform vec3 light : source_color = vec3(0.02, 0.46, 0.89);
-uniform vec3 glint : source_color = vec3(0.25, 0.72, 1.0);
-uniform vec3 sand : source_color = vec3(1.0, 0.82, 0.38);
-uniform vec3 grass : source_color = vec3(0.1, 0.75, 0.42);
+uniform vec3 water : source_color = vec3(0.0, 0.35, 0.78);
+uniform vec3 far_water : source_color = vec3(0.16, 0.27, 0.74);
+uniform float swell : hint_range(0.0, 0.3) = 0.035;
+uniform float ripple : hint_range(0.0, 1.0) = 0.13;
+uniform vec3 sand : source_color = vec3(0.93, 0.78, 0.45);
+uniform vec3 grass : source_color = vec3(0.12, 0.6, 0.38);
 
 const float PERIOD = 40.0;
 
+float hash(vec2 cell) {
+	return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
 void fragment() {
 	vec2 p = origin + UV * view_size;
-	// Whole multiples of K along y, so the pattern repeats exactly each PERIOD.
-	const float K = TAU / PERIOD;
-	float a = sin(p.x * 0.9 + 1.4 * sin(p.y * K * 3.0 + TIME * 0.7));
-	float b = sin(p.y * K * 9.0 + 1.6 * sin(p.x * 0.55 - TIME * 0.6));
-	float c = sin(p.x * 1.3 + p.y * K * 6.0 + TIME * 1.1);
-	float wave = a + b + 0.7 * c;
+	const float K = TAU / PERIOD;  // Whole multiples along y repeat each PERIOD.
+	vec3 color = mix(far_water, water, smoothstep(0.0, 0.5, UV.y));
+	color *= 1.0 + swell * sin(p.y * K * 2.0 + 0.8 * sin(p.x * 0.18 + TIME * 0.3));
 
-	vec3 color = mix(deep, mid, step(-0.9, wave));
-	color = mix(color, light, step(0.95, wave));
-	color = mix(color, glint, step(2.45, wave));
-	// Hot-pink haze toward the horizon end of the screen.
-	color = mix(color, vec3(0.75, 0.25, 0.85), 0.35 * (1.0 - smoothstep(0.0, 0.45, UV.y)));
+	// At most one short ripple in each 8 x 5 m cell.
+	vec2 cell = floor(p / vec2(8.0, 5.0));
+	vec2 inside = p - cell * vec2(8.0, 5.0);
+	cell.y = mod(cell.y, PERIOD / 5.0);
+	float seed = hash(cell);
+	vec2 middle = vec2(2.0 + 4.0 * hash(cell + 7.0), 1.0 + 3.0 * hash(cell + 13.0));
+	float width = 0.6 + 0.8 * seed;
+	float line = smoothstep(0.09, 0.04, abs(inside.y - middle.y - 0.08 * sin(inside.x * 3.0)));
+	line *= smoothstep(width, width * 0.6, abs(inside.x - middle.x)) * step(0.35, seed);
+	color = mix(color, vec3(1.0), ripple * line);
 
 	// Banks, only in view on wide screens.
 	float bank = abs(p.x) - shore_x - 0.8 * sin(p.y * K * 2.0) - 0.4 * sin(p.y * K * 5.0 + 1.0);
-	color = mix(color, vec3(1.0), step(-0.7 - 0.3 * sin(TIME * 2.0), bank));
+	color = mix(color, vec3(0.75, 0.9, 1.0), step(-0.7 - 0.3 * sin(TIME * 2.0), bank));
 	color = mix(color, sand, step(0.0, bank));
 	color = mix(color, grass, step(4.0, bank));
 	COLOR = vec4(color, 1.0);

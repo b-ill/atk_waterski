@@ -5,8 +5,8 @@ extends RefCounted
 enum Turn { TIGHT, GOOD, WIDE }
 
 ## How far outside the buoy, in metres, still earns each grade.
-const TIGHT_WITHIN := 1.0
-const GOOD_WITHIN := 2.2
+const TIGHT_WITHIN := 0.7
+const GOOD_WITHIN := 1.5
 
 const TURN_POINTS: Array[int] = [300, 200, 100]
 const GATE_POINTS := 150
@@ -14,6 +14,7 @@ const CLEAN_PASS_POINTS := 1000
 const PERFECT_PASS_POINTS := 2000
 const STREAK_POINTS := 10
 const STREAK_CAP := 30
+const DODGE_POINTS := 100
 
 
 static func grade(outside: float) -> Turn:
@@ -34,6 +35,10 @@ static func buoy_points(turn: Turn, streak: int, speed_index: int) -> int:
 
 static func gate_points(speed_index: int) -> int:
 	return GATE_POINTS * multiplier(speed_index)
+
+
+static func dodge_points(speed_index: int) -> int:
+	return DODGE_POINTS * multiplier(speed_index)
 
 
 ## Bonus for rounding all six; more if every turn was tight.

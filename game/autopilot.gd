@@ -7,10 +7,10 @@ extends RefCounted
 ## How far before each buoy to swap edges, at the slowest boat speed and per
 ## extra km/h. Fitted against the values saved in ride.tscn: refit if those
 ## change much.
-const LEAD_AT_43 := 4.4
-const LEAD_PER_KMH := 0.165
+const LEAD_AT_58 := 5.1
+const LEAD_PER_KMH := 0.15
 ## The same for the gates, where the aim is the middle rather than the far side.
-const GATE_LEAD_AT_43 := 11.6
+const GATE_LEAD_AT_58 := 12.6
 const GATE_LEAD_PER_KMH := 0.11
 const PULL_OUT_SECONDS := 4.6
 
@@ -24,7 +24,7 @@ var _error_for := -1
 func lean(ride: Ride, course: Course) -> float:
 	var distance := -ride.skier_pos.y
 	var speed := ride.boat_speed
-	var gate_lead := GATE_LEAD_AT_43 + GATE_LEAD_PER_KMH * (speed * 3.6 - 43.0)
+	var gate_lead := GATE_LEAD_AT_58 + GATE_LEAD_PER_KMH * (speed * 3.6 - 58.0)
 	var to_gate := course.entry_distance - distance
 	if to_gate > speed * PULL_OUT_SECONDS:
 		return 0.0
@@ -42,5 +42,5 @@ func lean(ride: Ride, course: Course) -> float:
 		return clampf(-ride.skier_pos.x * 0.15, -1.0, 1.0)
 
 	var side := course.side_of(target)
-	var lead := LEAD_AT_43 + LEAD_PER_KMH * (speed * 3.6 - 43.0) + _error
+	var lead := LEAD_AT_58 + LEAD_PER_KMH * (speed * 3.6 - 58.0) + _error
 	return -side if distance > course.buoy_distance(target) - lead else side

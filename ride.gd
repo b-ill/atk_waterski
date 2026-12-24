@@ -282,8 +282,7 @@ func _draw() -> void:
 	# drawn to the handle; the physics rope ends at skier_pos, the ski's centre.
 	if not holding_rope:
 		return
-	var rope_color := Color(0.95, 0.85, 0.3) if rope_taut else Color(1.0, 0.35, 0.3)
-	draw_line(drawn_boat_pos, handle_pos, rope_color, 0.1)
+	draw_line(drawn_boat_pos, handle_pos, Color(0.95, 0.85, 0.3), 0.1)
 
 
 ## Lines fixed to the water, so speed is readable in the sandbox.

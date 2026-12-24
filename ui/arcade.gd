@@ -1,6 +1,6 @@
 class_name Arcade
 extends RefCounted
-## The shared 90s look: colours, the slanted font and the chunky buttons.
+## The shared 90s look: colours, and the chunky buttons.
 
 const PINK := Color("ff2d95")
 const YELLOW := Color("ffe600")
@@ -10,20 +10,6 @@ const ORANGE := Color("ff7a00")
 const GREEN := Color("22e06a")
 const RED := Color("ff2a3d")
 const INK := Color("1a0a3c")
-
-static var _font: FontVariation
-
-
-## Godot's built-in font, fattened and slanted. It ships inside every export,
-## which matters on the web where there are no system fonts to fall back on.
-static func font() -> FontVariation:
-	if _font == null:
-		_font = FontVariation.new()
-		_font.base_font = ThemeDB.fallback_font
-		_font.variation_embolden = 1.1
-		_font.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(0.22, 1.0), Vector2.ZERO)
-	return _font
-
 
 static func panel(fill: Color, border: Color, slant := 0.0) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
@@ -42,7 +28,7 @@ static func button(text: String, size: int, fill: Color, on_press: Callable) -> 
 	var made := Button.new()
 	made.text = text
 	made.focus_mode = Control.FOCUS_NONE
-	made.add_theme_font_override("font", font())
+	made.add_theme_font_override("font", ArcadeFont.shared())
 	made.add_theme_font_size_override("font_size", size)
 	made.add_theme_color_override("font_outline_color", INK)
 	made.add_theme_constant_override("outline_size", int(size * 0.35))

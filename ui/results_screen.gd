@@ -47,7 +47,7 @@ func _add_button(text: String, font_size: int, fill: Color, box: Rect2, on_press
 
 
 ## `run` is the saved record plus the extras "buoys" and "tight".
-func present(run: Dictionary, place: int, beat_start_best: bool) -> void:
+func present(run: Dictionary, place: int) -> void:
 	_target = run["score"]
 	_shown = 0.0
 	_place = place
@@ -57,8 +57,6 @@ func present(run: Dictionary, place: int, beat_start_best: bool) -> void:
 	_verdict.look = PunchText.Look.GREEN
 	if place == 0:
 		_verdict.text = "NEW HIGH SCORE!"
-	elif beat_start_best:
-		_verdict.text = "BEST FROM %d KM/H!" % run["start_kmh"]
 	elif place > 0:
 		_verdict.text = "NUMBER %d ON YOUR LIST" % (place + 1)
 	else:

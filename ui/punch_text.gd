@@ -97,7 +97,7 @@ func _apply_look() -> void:
 func _draw() -> void:
 	if text.is_empty():
 		return
-	var font := Arcade.font()
+	var font := ArcadeFont.shared()
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var margin := font_size * 0.2
 	var fit := minf(1.0, (size.x - margin) / width) if size.x > margin else 1.0

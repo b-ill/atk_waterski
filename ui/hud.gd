@@ -11,6 +11,8 @@ var buoy_marks: Array[Course.Mark] = []
 var misses_left := 3
 var misses_allowed := 3
 var slider: LeanSlider
+## Where on the screen's width an obstacle is about to come into view.
+var warnings: PackedFloat32Array = []
 
 var _shown_score := 0.0
 var _score_text: PunchText
@@ -117,6 +119,18 @@ func _draw() -> void:
 	]), Color(Arcade.INK, 0.62))
 	draw_line(Vector2(0.0, 137.0), Vector2(size.x, 111.0), Arcade.PINK, 6.0)
 	draw_line(Vector2(0.0, 144.0), Vector2(size.x, 118.0), Arcade.CYAN, 3.0)
+
+	# A flashing sign under the slab for anything hidden above it.
+	for x in warnings:
+		var at := Vector2(clampf(x, 50.0, size.x - 50.0), 200.0)
+		var flash := sin(_time * 22.0) > 0.0
+		for layer: Array in [[46.0, Arcade.INK], [36.0, Arcade.YELLOW if flash else Arcade.RED]]:
+			var radius: float = layer[0]
+			draw_colored_polygon(PackedVector2Array([
+				at + Vector2(0.0, -radius), at + Vector2(radius, radius * 0.75), at + Vector2(-radius, radius * 0.75),
+			]), layer[1])
+		draw_line(at + Vector2(0.0, -14.0), at + Vector2(0.0, 8.0), Arcade.INK, 8.0)
+		draw_circle(at + Vector2(0.0, 18.0), 5.0, Arcade.INK)
 
 	# One pip per buoy of this pass.
 	for i in buoy_marks.size():

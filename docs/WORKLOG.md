@@ -1,5 +1,16 @@
 # Work log
 
+## 24 December 2026, after Bill's first play
+
+Fixed start at 58 km/h, 16 m rope, constant rope colour (it used to turn red when
+slack), calm water, bigger lane and gate buoys, a marked start, swimmers and
+sharks. Autopilot and turn grades refitted to the shorter rope.
+
+**Measured before choosing the rope:** at 16 m all eight speeds can still be
+skied. **Checked:** tests pass, including one that re-proves every obstacle spot
+is avoidable on the current ride; screenshots of a multi-pass run in a portrait
+window. **Not checked:** a person playing it, touch on a phone, the web build.
+
 ## 24 December 2026
 
 **Starting point.** One commit (the v1 prototype) plus uncommitted boat and skier

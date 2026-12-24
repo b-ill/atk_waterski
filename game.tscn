@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://ride.tscn" id="2_ride"]
 [ext_resource type="Script" path="res://game/course.gd" id="3_course"]
 [ext_resource type="Script" path="res://game/effects.gd" id="4_effects"]
+[ext_resource type="Script" path="res://game/obstacles.gd" id="11_obstacles"]
 [ext_resource type="Shader" path="res://game/water.gdshader" id="5_water"]
 [ext_resource type="Script" path="res://ui/hud.gd" id="6_hud"]
 [ext_resource type="Script" path="res://ui/title_screen.gd" id="7_title"]
@@ -32,6 +33,9 @@ mouse_filter = 2
 
 [node name="Course" type="Node2D" parent="."]
 script = ExtResource("3_course")
+
+[node name="Obstacles" type="Node2D" parent="."]
+script = ExtResource("11_obstacles")
 
 [node name="Ride" parent="." instance=ExtResource("2_ride")]
 driven = true
