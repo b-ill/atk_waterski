@@ -19,8 +19,14 @@ class Ring:
 
 const COLORS: Array[Color] = [Arcade.YELLOW, Arcade.PINK, Arcade.CYAN, Color.WHITE, Arcade.ORANGE]
 
+var _star_shape := PackedVector2Array()
 var _stars: Array[Star] = []
 var _rings: Array[Ring] = []
+
+
+func _init() -> void:
+	for i in 10:
+		_star_shape.append(Vector2.from_angle(i * TAU / 10.0) * (1.0 if i % 2 == 0 else 0.45))
 
 
 ## `carry` is a share of the boat's velocity, so bursts stay on screen a while.
@@ -82,9 +88,8 @@ func _draw() -> void:
 				Color(one.color, 1.0 - t), lerpf(0.9, 0.1, t))
 	for star in _stars:
 		var left := 1.0 - star.age / star.life
-		var points := PackedVector2Array()
-		for i in 10:
-			var radius := star.size * (1.0 if i % 2 == 0 else 0.45) * minf(left * 2.0, 1.0)
-			points.append(star.pos + Vector2.from_angle(i * TAU / 10.0 + star.age * star.spin) * radius)
-		if left > 0.03:
-			draw_colored_polygon(points, star.color)
+		# One unit-sized shape, moved into place: far from the origin, tiny
+		# polygons lose too much precision to triangulate.
+		draw_set_transform(star.pos, star.age * star.spin, Vector2.ONE * star.size * minf(left * 2.0, 1.0))
+		draw_colored_polygon(_star_shape, star.color)
+	draw_set_transform(Vector2.ZERO)

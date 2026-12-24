@@ -96,8 +96,8 @@ const HANDLE_POINTS: Array[Vector2] = [
 @export_range(1.0, 50.0, 1.0, "suffix:m") var marker_spacing: float = 10.0
 @export_range(0.0, 10.0, 0.1, "suffix:s") var trail_seconds: float = 4.0
 
-## Set by the game: no input, readout or camera of its own.
-var driven := false
+## Set in game.tscn: no input, readout or camera of its own.
+@export var driven := false
 ## False once the skier has let go of the handle (wipeout).
 var holding_rope := true
 
@@ -141,6 +141,8 @@ func _ready() -> void:
 	_ensure_action(&"lean_left", [KEY_A, KEY_LEFT], -1.0)
 	_ensure_action(&"lean_right", [KEY_D, KEY_RIGHT], 1.0)
 	_ensure_action(&"restart", [KEY_R], 0.0)
+	_ensure_action(&"pause", [KEY_P, KEY_ESCAPE], 0.0)
+	_ensure_action(&"mute", [KEY_M], 0.0)
 	$Hud.visible = not driven
 	if not driven:
 		RenderingServer.set_default_clear_color(Color(0.07, 0.25, 0.36))

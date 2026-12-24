@@ -19,6 +19,6 @@ void fragment() {
 
 	// Halftone dots shrink away toward the bottom edge.
 	vec2 cell = fract(FRAGCOORD.xy / 14.0) - 0.5;
-	float cover = 1.0 - smoothstep(0.74, 1.0, UV.y);
+	float cover = 1.0 - smoothstep(0.8, 1.0, UV.y);
 	COLOR = vec4(color, step(length(cell), cover * 0.75));
 }
