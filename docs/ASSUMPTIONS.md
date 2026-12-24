@@ -3,8 +3,8 @@
 ## Settled by Bill, 24 December
 
 The title and the slang stay. One missed buoy or collision ends the run (this
-replaced three misses). A missed gate gets a message and costs only its bonus. The web export waits until the game is
-polished. Every run starts at the same speed, the water is calm, the rope is
+replaced three misses). A missed gate gets a message and costs only its bonus. The web version
+goes on GitHub Pages. Every run starts at the same speed, the water is calm, the rope is
 shorter and keeps one colour, lane markers are bigger, the start is marked, and
 there are occasional obstacles.
 
@@ -74,6 +74,7 @@ there are occasional obstacles.
   untouched, and pressing F6 on `ride.tscn` still gives you the sandbox.
 - Python is not installed on this PC, so I did not re-run `tools/make_art.py`.
   The buoys, gates and banks are drawn in code rather than added to it.
-- **Web export templates** are not installed, and I did not download them (1.2 GB)
-  without your OK. See "Building for the web" in `CLAUDE.md`. Until then the web
-  build itself, and performance on a phone, are untested.
+- **Web build** plays in a desktop browser at phone size, by simulated touch. A real
+  phone (touch feel, frame rate, sound) is still untested.
+- The page is served from a `gh-pages` branch holding only the built files, filled by
+  `tools/publish_web.ps1`, so `main` stays free of builds and updates are deliberate.

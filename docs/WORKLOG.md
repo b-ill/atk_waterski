@@ -1,5 +1,14 @@
 # Work log
 
+## 24 December 2026, web build
+
+Built for the web and added `tools/publish_web.ps1`, which puts the build on the
+`gh-pages` branch for GitHub Pages. About 40 MB, about 10 MB when compressed.
+**Checked:** in a browser at 375 x 812 from a local server: title, a run steered by
+simulated touch, a wipeout, a saved score after reload, no console errors; the script
+against a throwaway copy of the repo. **Not checked:** the live page, a real phone,
+sound.
+
 ## 24 December 2026, faster build-up
 
 The boat now gains 12 km/h per clean pass instead of 6: 58, 70, 82, 94, then the

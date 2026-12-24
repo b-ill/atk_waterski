@@ -57,7 +57,7 @@ one-handed reach at the buoy may come later; not now.
   change during a run.
   One missed buoy or collision ends the run; a missed gate only loses its bonus. The rope is drawn in one constant colour.
 - The water stays calm and low-contrast: it must not draw the eye.
-- The web export waits until the developer says the game is polished.
+- The web build is to be hosted on GitHub Pages from the `gh-pages` branch.
 - Long-term idea: 3-event skiing (slalom, jump, trick). Jump could reuse the
   rope physics; trick would be a separate system.
 
@@ -110,6 +110,10 @@ executable on the developer's PC is
 Needs the 4.7.2 export templates (Editor > Manage Export Templates). Then:
 
     godot --path . --headless --export-release Web build/web/index.html
+
+To publish, run `tools/publish_web.ps1`: it builds, commits only the built files to
+`gh-pages`, and pushes. `-NoPush` stops before the push. It publishes to a public
+page, so push only when the developer asks. Never merge `gh-pages` into `main`.
 
 `build/` is git-ignored. Browsers will not run it from a file:// path; use the
 editor's Remote Deploy button or any static web server.
