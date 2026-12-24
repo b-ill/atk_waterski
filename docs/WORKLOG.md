@@ -1,0 +1,37 @@
+# Work log
+
+## 24 December 2026
+
+**Starting point.** One commit (the v1 prototype) plus uncommitted boat and skier
+art. Imported and ran in Godot 4.7.2 without errors, so it was committed first.
+
+**Can the course be skied?** Before building anything on it, simulated the tuned
+ride against a real-size course at speeds from 40 to 100 km/h. It can. Findings:
+- A full-lean swing reaches about 15 m at normal speeds, against buoys at 11.5 m.
+- That shrinks as the boat speeds up: roughly 13 m at 82 km/h, 11.5 m at 100.
+- Passing close to the buoy means switching sides 4 m early at 43 km/h, and about
+  14 m early at 100. This became the scoring: closer is worth more.
+
+**Built.** Course and judging, autopilot, scoring, saved scores, title with
+attract mode, HUD, slider, pause, wipeout, results, generated sound and music,
+water and title shaders, icon, Web export preset.
+
+**Changed after looking at it running.** Water calmed down so buoys stand out,
+skier drawn larger, title camera pulled back so the demo skier shows, star bursts
+redrawn because tiny polygons far from the origin failed to triangulate.
+
+**Checked**
+- `tests/run_tests.gd`: every speed skiable, judging, scoring, saving, and a full
+  run from title to results. All pass.
+- In a 540 x 960 window: a complete run driven by key input, and a clean pass
+  driven by touch events on the slider, plus taps on SKI!, the speed arrow, pause,
+  resume and menu.
+- In a 1280 x 720 window: the layout holds, with lake banks at the sides.
+- A seven-minute autopilot run through every speed, with no script errors.
+
+**Not checked**
+- The web build. Export stops with "No export template found": the templates are
+  not installed on this PC.
+- A real phone: touch feel, frame rate, sound.
+- How any of it sounds.
+- How it feels to a person. The autopilot plays well but has no opinion.
