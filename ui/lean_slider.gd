@@ -23,6 +23,32 @@ var _finger := -1
 var _touch_lean := 0.0
 var _knob := 0.0
 var _time := 0.0
+var _grip: Panel
+var _grip_free: StyleBoxFlat
+var _grip_held: StyleBoxFlat
+
+
+func _ready() -> void:
+	# The track and the grip keep their shape, so they are nodes of their own
+	# rather than being rebuilt in _draw() every frame.
+	var half := travel + 62.0
+	var track := _add_panel(Arcade.panel(Color(Arcade.INK, 0.62), Color(1.0, 1.0, 1.0, 0.85), 0.18))
+	track.show_behind_parent = true
+	Arcade.place(track, Vector2(0.5, 0.5), Rect2(-half, -34.0, half * 2.0, 68.0))
+	_grip_free = Arcade.panel(Arcade.PINK, Color.WHITE)
+	_grip_held = Arcade.panel(Arcade.YELLOW, Color.WHITE)
+	_grip_free.set_corner_radius_all(20)
+	_grip_held.set_corner_radius_all(20)
+	_grip = _add_panel(_grip_free)
+	_grip.size = Vector2(104.0, 42.0)
+
+
+func _add_panel(box: StyleBoxFlat) -> Panel:
+	var made := Panel.new()
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	made.add_theme_stylebox_override("panel", box)
+	add_child(made)
+	return made
 
 
 func is_held() -> bool:
@@ -58,36 +84,28 @@ func _process(delta: float) -> void:
 	_time += delta
 	var target := _touch_lean if is_held() else shown_lean
 	_knob = lerpf(_knob, target, 1.0 - exp(-30.0 * delta))
+	_grip.position = size * 0.5 + Vector2(_knob * travel - 52.0, -8.0)
+	var box := _grip_held if is_held() else _grip_free
+	if _grip.get_theme_stylebox("panel") != box:
+		_grip.add_theme_stylebox_override("panel", box)
 	queue_redraw()
 
 
 func _draw() -> void:
 	var middle := size * 0.5
-	var half := travel + 62.0
-	var track := Rect2(middle.x - half, middle.y - 34.0, half * 2.0, 68.0)
-	draw_style_box(Arcade.panel(Color(Arcade.INK, 0.62), Color(1.0, 1.0, 1.0, 0.85), 0.18), track)
-
 	# Chevrons light up in sequence, away from the centre.
 	for side: float in [-1.0, 1.0]:
 		var leaning := clampf(_knob * side, 0.0, 1.0)
 		for i in 4:
-			var tip := middle + Vector2(side * (78.0 + i * 52.0), 0.0)
+			var tip := middle + Vector2(side * (87.0 + i * 52.0), 0.0)
 			var lit := leaning > (i + 0.5) / 4.0
 			var glow := 0.3 + 0.35 * maxf(sin(_time * 5.0 - i * 0.9), 0.0)
 			var color := Arcade.YELLOW if lit else Color(Arcade.CYAN, glow)
-			draw_polyline(PackedVector2Array([
-				tip + Vector2(-9.0 * side, -17.0), tip + Vector2(9.0 * side, 0.0),
-				tip + Vector2(-9.0 * side, 17.0),
-			]), color, 9.0)
+			Shapes.draw_chevron(self, tip, Vector2(side, 0.0), 18.0, 17.0, 9.0, color)
 
-	# The knob is a ski rope handle.
+	# The knob is a ski rope handle: the rope's V here, the grip on top.
 	var knob := middle + Vector2(_knob * travel, 0.0)
-	var held := is_held()
 	draw_line(knob + Vector2(-32.0, 14.0), knob + Vector2(0.0, -58.0), Arcade.INK, 14.0)
 	draw_line(knob + Vector2(32.0, 14.0), knob + Vector2(0.0, -58.0), Arcade.INK, 14.0)
 	draw_line(knob + Vector2(-32.0, 14.0), knob + Vector2(0.0, -58.0), Arcade.YELLOW, 6.0)
 	draw_line(knob + Vector2(32.0, 14.0), knob + Vector2(0.0, -58.0), Arcade.YELLOW, 6.0)
-	var grip := Rect2(knob + Vector2(-52.0, -8.0), Vector2(104.0, 42.0))
-	var box := Arcade.panel(Arcade.YELLOW if held else Arcade.PINK, Color.WHITE)
-	box.set_corner_radius_all(20)
-	draw_style_box(box, grip)

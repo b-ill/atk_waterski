@@ -1,5 +1,21 @@
 # Work log
 
+## 24 December 2026, web frame rate
+
+Bill saw poor frame rate on the live page, on a gaming desktop. Measured in headless
+Edge on that PC (143 Hz screen, so 7.0 ms a frame): the run took 7.3 ms of script time
+a frame, the same at 1080p and 4K, so not a matter of pixels. Each circle, polyline and
+polygon was its own draw with a new GPU buffer: 11,800 WebGL calls a frame.
+
+- Circles and stars are now rectangles sharing one texture, chevrons and the wake are
+  meshes built once (`game/shapes.gd`), and the course skips what is off screen.
+- Letters are rasterised during the title (`ui/glyph_warmer.gd`), which removed 20 to
+  30 ms hitches when a callout first appeared.
+
+**After:** 1.5 ms and 1,800 calls a frame. No frame over 10 ms in play; one of about
+35 ms remains as the results screen opens. **Checked:** tests, and before and after
+screenshots of the same run. **Not checked:** a phone.
+
 ## 24 December 2026, web build
 
 Built for the web and added `tools/publish_web.ps1`, which puts the build on the

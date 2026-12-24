@@ -19,14 +19,12 @@ class Ring:
 
 const COLORS: Array[Color] = [Arcade.YELLOW, Arcade.PINK, Arcade.CYAN, Color.WHITE, Arcade.ORANGE]
 
-var _star_shape := PackedVector2Array()
 var _stars: Array[Star] = []
 var _rings: Array[Ring] = []
 
 
 func _init() -> void:
-	for i in 10:
-		_star_shape.append(Vector2.from_angle(i * TAU / 10.0) * (1.0 if i % 2 == 0 else 0.45))
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 ## `carry` is a share of the boat's velocity, so bursts stay on screen a while.
@@ -88,8 +86,6 @@ func _draw() -> void:
 				Color(one.color, 1.0 - t), lerpf(0.9, 0.1, t))
 	for star in _stars:
 		var left := 1.0 - star.age / star.life
-		# One unit-sized shape, moved into place: far from the origin, tiny
-		# polygons lose too much precision to triangulate.
 		draw_set_transform(star.pos, star.age * star.spin, Vector2.ONE * star.size * minf(left * 2.0, 1.0))
-		draw_colored_polygon(_star_shape, star.color)
+		draw_texture_rect(Shapes.star(), Rect2(-1.0, -1.0, 2.0, 2.0), false, star.color)
 	draw_set_transform(Vector2.ZERO)

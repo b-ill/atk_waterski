@@ -57,6 +57,13 @@ var _next_target := 0  ## 0 is the entry gates, 1 to 6 the buoys, 7 the exit gat
 var _old_entry := -INF
 var _old_marks: Array[Mark] = []
 var _time := 0.0
+## What the screen shows, top and bottom, with room for anything half in view.
+var _view_top := 0.0
+var _view_bottom := 0.0
+
+
+func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func length() -> float:
@@ -140,22 +147,33 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	const MARGIN := 6.0
+	var view := get_viewport().get_canvas_transform().affine_inverse() * get_viewport_rect()
+	_view_top = view.position.y - MARGIN
+	_view_bottom = view.end.y + MARGIN
 	if _old_entry > -INF:
 		_draw_course(_old_entry, _old_marks, false)
 	if active:
 		_draw_course(entry_distance, marks, true)
 
 
+func _in_view(y: float) -> bool:
+	return y > _view_top and y < _view_bottom
+
+
 func _draw_course(entry: float, course_marks: Array[Mark], current: bool) -> void:
 	_draw_start(entry, current)
-	_draw_checkers(entry)
-	_draw_checkers(entry + length())
 	for gate: float in [entry, entry + length()]:
+		if not _in_view(-gate):
+			continue
+		_draw_checkers(gate)
 		for side: float in [-1.0, 1.0]:
 			_draw_buoy(Vector2(side * gate_half_width, -gate), guide_draw_radius * 1.3, GREEN)
 
 	for i in BUOY_COUNT:
 		var y := -(entry + gate_to_buoy + buoy_spacing * i)
+		if not _in_view(y):
+			continue
 		for side: float in [-1.0, 1.0]:
 			_draw_buoy(Vector2(side * lane_half_width, y), guide_draw_radius, YELLOW)
 
@@ -190,11 +208,14 @@ func _draw_checkers(gate: float) -> void:
 ## The start: 3, 2, 1 a second apart, START past the gates, then arrows out to
 ## buoy 1.
 func _draw_start(entry: float, current: bool) -> void:
-	_draw_lettering("START", Vector2(0.0, -entry - 4.6), 4.0, Color.WHITE)
+	if _in_view(-entry - 4.6):
+		_draw_lettering("START", Vector2(0.0, -entry - 4.6), 4.0, Color.WHITE)
 
 	if current:
 		for count in range(1, 4):
 			var y := -(entry - countdown_gap * count)
+			if not _in_view(y):
+				continue
 			var lit := count > _next_count
 			var color: Color = GREEN if lit else YELLOW
 			for side: float in [-1.0, 1.0]:
@@ -206,11 +227,11 @@ func _draw_start(entry: float, current: bool) -> void:
 	var way := (to - from).normalized()
 	for i in 4:
 		var tip := from.lerp(to, i / 3.0)
+		if not _in_view(tip.y):
+			continue
 		var bright := fposmod(_time * 5.0 - i, 4.0) < 1.4
-		var wing := way.orthogonal() * 1.0
-		var arrow := PackedVector2Array([tip - way + wing, tip, tip - way - wing])
-		draw_polyline(arrow, OUTLINE, 0.75)
-		draw_polyline(arrow, Color.WHITE if bright else YELLOW, 0.42)
+		Shapes.draw_chevron(self, tip, way, 1.0, 1.0, 0.75, OUTLINE)
+		Shapes.draw_chevron(self, tip, way, 1.0, 1.0, 0.42, Color.WHITE if bright else YELLOW)
 
 
 ## Text lying on the water, `height` metres tall and centred on `at`.
@@ -232,23 +253,19 @@ func _draw_sweet_spot(spot: Vector2, side: float) -> void:
 	var strip := Rect2(spot.x, spot.y - 3.0, side * sweet_spot_width, 6.0).abs()
 	draw_rect(strip, Color(YELLOW, 0.22 + 0.12 * sin(_time * 9.0)))
 	for i in 3:
-		var tip := spot + Vector2(side * (buoy_draw_radius + 0.45), 1.8 - i * 1.6)
+		var tip := spot + Vector2(side * (buoy_draw_radius + 0.85), 1.7 - i * 1.6)
 		var lit := fposmod(_time * 3.0 - i, 3.0) < 1.0
-		var arrow := PackedVector2Array([
-			tip + Vector2(-0.1 * side, 0.5), tip + Vector2(0.4 * side, -0.1),
-			tip + Vector2(0.9 * side, 0.5),
-		])
-		draw_polyline(arrow, OUTLINE, 0.45)
-		draw_polyline(arrow, Color.WHITE if lit else Color("ff2d95"), 0.22)
+		Shapes.draw_chevron(self, tip, Vector2.UP, 0.6, 0.5, 0.45, OUTLINE)
+		Shapes.draw_chevron(self, tip, Vector2.UP, 0.6, 0.5, 0.22, Color.WHITE if lit else Color("ff2d95"))
 
 
 func _draw_buoy(at: Vector2, radius: float, color: Color) -> void:
 	var bob := 1.0 + 0.06 * sin(_time * 4.0 + at.y)
 	radius *= bob
 	# Ring of disturbed water, outline, ball, shaded lower half, highlight.
-	draw_circle(at, radius * 1.55, Color(1.0, 1.0, 1.0, 0.28))
-	draw_circle(at, radius * 1.3, OUTLINE)
-	draw_circle(at, radius * 1.12, Color.WHITE)
-	draw_circle(at, radius, color.darkened(0.35))
-	draw_circle(at + Vector2(-0.10, -0.12) * radius, radius * 0.82, color)
-	draw_circle(at + Vector2(-0.32, -0.36) * radius, radius * 0.26, Color(1.0, 1.0, 1.0, 0.9))
+	Shapes.draw_disc(self, at, radius * 1.55, Color(1.0, 1.0, 1.0, 0.28))
+	Shapes.draw_disc(self, at, radius * 1.3, OUTLINE)
+	Shapes.draw_disc(self, at, radius * 1.12, Color.WHITE)
+	Shapes.draw_disc(self, at, radius, color.darkened(0.35))
+	Shapes.draw_disc(self, at + Vector2(-0.10, -0.12) * radius, radius * 0.82, color)
+	Shapes.draw_disc(self, at + Vector2(-0.32, -0.36) * radius, radius * 0.26, Color(1.0, 1.0, 1.0, 0.9))

@@ -27,6 +27,7 @@ var _time := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_score_text = _add(PunchText.make("0", 62, PunchText.Look.GOLD, 0.0), 0.0, Rect2(-348, 14, 330, 70))
 	_speed_text = _add(PunchText.make("", 40, PunchText.Look.CYAN, 1.0), 0.0, Rect2(-10, 12, 270, 50))
 	_multiplier_text = _add(PunchText.make("", 34, PunchText.Look.PINK, 1.0), 0.0, Rect2(-10, 62, 270, 44))
@@ -138,19 +139,19 @@ func _draw() -> void:
 				at + Vector2(0.0, -radius), at + Vector2(radius, radius * 0.75), at + Vector2(-radius, radius * 0.75),
 			]), layer[1])
 		draw_line(at + Vector2(0.0, -14.0), at + Vector2(0.0, 8.0), Arcade.INK, 8.0)
-		draw_circle(at + Vector2(0.0, 18.0), 5.0, Arcade.INK)
+		Shapes.draw_disc(self, at + Vector2(0.0, 18.0), 5.0, Arcade.INK)
 
 	# One pip per buoy of this pass.
 	for i in buoy_marks.size():
 		var at := Vector2(left + 34.0 + i * 36.0, 106.0 - i * 1.3)
-		draw_circle(at, 15.0, Arcade.INK)
+		Shapes.draw_disc(self, at, 15.0, Arcade.INK)
 		match buoy_marks[i]:
 			Course.Mark.GOOD:
-				draw_circle(at, 11.0, Arcade.YELLOW)
+				Shapes.draw_disc(self, at, 11.0, Arcade.YELLOW)
 			Course.Mark.MISSED:
-				draw_circle(at, 11.0, Color("6b5a8c"))
+				Shapes.draw_disc(self, at, 11.0, Color("6b5a8c"))
 				draw_line(at - Vector2(9, 9), at + Vector2(9, 9), Arcade.RED, 5.0)
 				draw_line(at - Vector2(9, -9), at + Vector2(9, -9), Arcade.RED, 5.0)
 			_:
-				draw_circle(at, 11.0, Color(1.0, 1.0, 1.0, 0.25))
+				Shapes.draw_disc(self, at, 11.0, Color(1.0, 1.0, 1.0, 0.25))
 

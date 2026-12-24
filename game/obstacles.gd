@@ -30,6 +30,10 @@ var active: Array[Obstacle] = []
 var _time := 0.0
 
 
+func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
 func clear() -> void:
 	active.clear()
 
@@ -84,9 +88,11 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	const MARGIN := 4.0
+	var view := (get_viewport().get_canvas_transform().affine_inverse() * get_viewport_rect()).grow(MARGIN)
 	for one in active:
 		var alpha := clampf(1.0 - one.sunk / 0.5, 0.0, 1.0)
-		if alpha <= 0.0:
+		if alpha <= 0.0 or not view.has_point(one.pos):
 			continue
 		# A slow warning ripple, so it reads as a hazard rather than a buoy.
 		if not one.done:
@@ -115,8 +121,8 @@ func _draw_shark(one: Obstacle, alpha: float) -> void:
 	# Dorsal fin, eyes and a toothy grin.
 	draw_colored_polygon(PackedVector2Array([Vector2(0, -0.5), Vector2(0.17, 0.45), Vector2(-0.17, 0.45)]), Color(0.2, 0.25, 0.36, alpha))
 	for side: float in [-1.0, 1.0]:
-		draw_circle(Vector2(0.27 * side, -1.0), 0.13, Color(1, 1, 1, alpha))
-		draw_circle(Vector2(0.27 * side, -1.04), 0.07, Color(INK, alpha))
+		Shapes.draw_disc(self, Vector2(0.27 * side, -1.0), 0.13, Color(1, 1, 1, alpha))
+		Shapes.draw_disc(self, Vector2(0.27 * side, -1.04), 0.07, Color(INK, alpha))
 	draw_polyline(PackedVector2Array([Vector2(-0.2, -1.32), Vector2(-0.1, -1.45), Vector2(0, -1.32),
 			Vector2(0.1, -1.45), Vector2(0.2, -1.32)]), Color(1, 1, 1, alpha), 0.08)
 
@@ -134,7 +140,7 @@ func _draw_swimmer(one: Obstacle, alpha: float) -> void:
 		var hand := Vector2(1.15 * side, -0.95 + 0.4 * sin(_time * 10.0 + side))
 		draw_line(Vector2(0.3 * side, 0.0), hand, Color(INK, alpha), 0.42)
 		draw_line(Vector2(0.3 * side, 0.0), hand, skin, 0.24)
-		draw_circle(hand, 0.17, skin)
-	draw_circle(Vector2.ZERO, 0.5, Color(INK, alpha))
-	draw_circle(Vector2.ZERO, 0.4, skin)
+		Shapes.draw_disc(self, hand, 0.17, skin)
+	Shapes.draw_disc(self, Vector2.ZERO, 0.5, Color(INK, alpha))
+	Shapes.draw_disc(self, Vector2.ZERO, 0.4, skin)
 	draw_arc(Vector2.ZERO, 0.22, PI, TAU, 14, Color(0.0, 0.85, 1.0, alpha), 0.4)  # Swim cap.

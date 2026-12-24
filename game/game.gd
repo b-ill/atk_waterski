@@ -96,6 +96,7 @@ func _ready() -> void:
 	pause_screen.restart_pressed.connect(start_run)
 	pause_screen.menu_pressed.connect(show_title)
 
+	$UI.add_child(GlyphWarmer.new())
 	title.start_kmh = speeds_kmh[0]
 	show_title()
 

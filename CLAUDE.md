@@ -93,6 +93,10 @@ autoloads, `@export`, the import pipeline.
 - Keep gameplay tuning values (boat speed, rope length, buoy layout) as
   exported variables or resources, not literals, so they can be tuned in the
   editor. Use real slalom dimensions as the starting point.
+- In a `_draw()` that runs every frame, avoid `draw_circle`, `draw_arc`,
+  `draw_polyline` and `draw_colored_polygon`: each is a separate draw with a new GPU
+  buffer, which is slow on the web. Use `game/shapes.gd`. New callout text sizes go in
+  `ui/glyph_warmer.gd`.
 
 ## Running
 

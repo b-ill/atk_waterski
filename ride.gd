@@ -122,7 +122,8 @@ var drawn_skier_pos := Vector2.ZERO
 
 var _prev_boat_pos := Vector2.ZERO
 var _prev_skier_pos := Vector2.ZERO
-var _droplet: ImageTexture
+var _wake: ArrayMesh
+var _wake_shape := Vector2.ZERO  ## The length and angle _wake was built for.
 var _trail := PackedVector2Array()
 var _spray_pos := PackedVector2Array()
 var _spray_vel := PackedVector2Array()
@@ -137,7 +138,6 @@ var _turn_rate := 0.0  ## Radians per second, smoothed; positive is turning righ
 func _ready() -> void:
 	# The art is drawn well below its native size, so sample its mipmaps.
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_droplet = _make_droplet_texture()
 	_ensure_action(&"lean_left", [KEY_A, KEY_LEFT], -1.0)
 	_ensure_action(&"lean_right", [KEY_D, KEY_RIGHT], 1.0)
 	_ensure_action(&"restart", [KEY_R], 0.0)
@@ -270,8 +270,7 @@ func _draw() -> void:
 		var life := _spray_age[i] / spray_lifetime
 		var radius := lerpf(0.12, 0.4, life)
 		# One shared texture, so the renderer can batch hundreds of droplets.
-		draw_texture_rect(_droplet, Rect2(_spray_pos[i] - Vector2.ONE * radius, Vector2.ONE * radius * 2.0),
-				false, Color(1.0, 1.0, 1.0, 0.75 * (1.0 - life)))
+		Shapes.draw_disc(self, _spray_pos[i], radius, Color(1.0, 1.0, 1.0, 0.75 * (1.0 - life)))
 
 	draw_texture_rect(BOAT_TEXTURE, Rect2(drawn_boat_pos + BOAT_RECT.position, BOAT_RECT.size), false)
 	if not skier_visible:
@@ -317,17 +316,35 @@ func _draw_skier() -> Vector2:
 
 ## The boat's wake: a V of two crests spreading from the stern, with a strip
 ## of prop wash down the middle. The boat runs straight at constant speed, so
-## in the boat's frame the wake is a fixed shape and needs no simulation.
+## in the boat's frame the wake is a fixed shape: one mesh, built once and moved.
 func _draw_wake() -> void:
-	const SEGMENTS := 24
 	const STERN_OFFSET := 3.5  # Pylon to stern, matching the boat drawing.
+	var shape := Vector2(wake_length, wake_half_angle_deg)
+	if _wake == null or shape != _wake_shape:
+		_wake_shape = shape
+		_wake = _make_wake()
+	draw_mesh(_wake, null, Transform2D(0.0, drawn_boat_pos - BOAT_DIR * STERN_OFFSET))
+
+
+## The wake with the stern at the origin.
+func _make_wake() -> ArrayMesh:
+	const SEGMENTS := 24
 	const HULL_HALF_WIDTH := 1.0
 	const WASH_LENGTH := 5.5
-	var stern := drawn_boat_pos - BOAT_DIR * STERN_OFFSET
 	var back := -BOAT_DIR
 	var side := BOAT_DIR.orthogonal()
 	var spread := tan(deg_to_rad(wake_half_angle_deg))
 	var foam := Color(1.0, 1.0, 1.0)
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+
+	# Corners in order round the shape, the first two nearest the boat.
+	var add_quad := func(a: Vector2, b: Vector2, c: Vector2, d: Vector2, near: Color, far: Color) -> void:
+		points.append_array([a, b, c, a, c, d])
+		colors.append_array([near, near, far, near, far, far])
+	var add_line := func(from: Vector2, to: Vector2, color: Color, width: float) -> void:
+		var half := (to - from).normalized().orthogonal() * width * 0.5
+		add_quad.call(from - half, from + half, to + half, to - half, color, color)
 
 	for i in SEGMENTS:
 		var d0 := wake_length * i / SEGMENTS
@@ -336,25 +353,21 @@ func _draw_wake() -> void:
 		var fade1 := 1.0 - d1 / wake_length
 		var w0 := HULL_HALF_WIDTH + d0 * spread
 		var w1 := HULL_HALF_WIDTH + d1 * spread
-		var c0 := stern + back * d0
-		var c1 := stern + back * d1
+		var c0 := back * d0
+		var c1 := back * d1
 
 		# Flattened water between the crests.
-		draw_polygon(
-			PackedVector2Array([c0 - side * w0, c0 + side * w0, c1 + side * w1, c1 - side * w1]),
-			PackedColorArray([
-				Color(foam, 0.10 * fade0), Color(foam, 0.10 * fade0),
-				Color(foam, 0.10 * fade1), Color(foam, 0.10 * fade1),
-			])
-		)
+		add_quad.call(c0 - side * w0, c0 + side * w0, c1 + side * w1, c1 - side * w1,
+				Color(foam, 0.10 * fade0), Color(foam, 0.10 * fade1))
 		# The two crests.
 		var crest := Color(foam, 0.5 * (fade0 + fade1) * 0.5)
-		draw_line(c0 - side * w0, c1 - side * w1, crest, 0.35)
-		draw_line(c0 + side * w0, c1 + side * w1, crest, 0.35)
+		add_line.call(c0 - side * w0, c1 - side * w1, crest, 0.35)
+		add_line.call(c0 + side * w0, c1 + side * w1, crest, 0.35)
 		# Prop wash, close to the boat only.
 		if d0 < WASH_LENGTH:
 			var wash := Color(foam, 0.45 * (1.0 - d0 / WASH_LENGTH))
-			draw_line(c0, c1, wash, lerpf(0.7, 1.6, d0 / WASH_LENGTH))
+			add_line.call(c0, c1, wash, lerpf(0.7, 1.6, d0 / WASH_LENGTH))
+	return Shapes.mesh(points, colors)
 
 
 ## Ages and moves the spray droplets, then throws new ones off the ski in
@@ -409,18 +422,6 @@ func _peak_attack_angle() -> float:
 ## The skier lets go: the rope no longer pulls and the ski coasts to a stop.
 func release_rope() -> void:
 	holding_rope = false
-
-
-func _make_droplet_texture() -> ImageTexture:
-	const SIZE := 32
-	var image := Image.create_empty(SIZE, SIZE, true, Image.FORMAT_RGBA8)
-	for y in SIZE:
-		for x in SIZE:
-			var from_centre := (Vector2(x, y) + Vector2(0.5, 0.5) - Vector2.ONE * SIZE * 0.5).length()
-			var alpha := clampf(SIZE * 0.5 - from_centre, 0.0, 1.0)
-			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
-	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
 
 
 func reset() -> void:
