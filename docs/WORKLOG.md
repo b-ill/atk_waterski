@@ -1,5 +1,14 @@
 # Work log
 
+## 25 December 2026, playtest changes (version 1.4)
+
+The skier rides at 64% of the screen height instead of just above the slider, where thumbs
+hid them (`skier_screen_height` on the Game node). The top bar is one slim row and callouts
+sit higher. Less water shows ahead of the skier: about 34 m on a 9:16 screen, was 44.
+Smaller lane markers, "#2 ON YOUR LIST", no messages before the start gates.
+**Checked:** tests; screenshots at 9:16, tall phone and desktop shapes; the web build in a
+browser at phone size. **Not checked:** a real phone.
+
 ## 25 December 2026, overdrive, mph and feet (version 1.3)
 
 Everything shown is now in mph and feet. The speeds moved to the American 2 mph steps, 22

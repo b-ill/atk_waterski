@@ -64,6 +64,7 @@ one-handed reach at the buoy may come later; not now.
   game does not offer them: 43 ft (13 m) needs 28 mph, and 12 m or less is out of reach.
   A new rope length also needs an entry in `Scoring.GRADES`.
 - One missed buoy or collision ends the run; a missed gate only loses its bonus. The rope is drawn in one constant colour.
+- The skier rides well above the bottom of the screen, clear of a thumb on the slider.
 - The water stays calm and low-contrast: it must not draw the eye.
 - The web build is to be hosted on GitHub Pages from the `gh-pages` branch.
 - Long-term idea: 3-event skiing (slalom, jump, trick). Jump could reuse the

@@ -39,7 +39,9 @@ const OUTLINE := Color("1a0a3c")
 
 @export_group("View")
 @export_range(0.1, 1.0, 0.05, "suffix:m") var buoy_draw_radius: float = 0.7
-@export_range(0.1, 1.0, 0.05, "suffix:m") var guide_draw_radius: float = 0.5
+@export_range(0.1, 1.0, 0.05, "suffix:m") var gate_draw_radius: float = 0.65
+## The boat lane markers: small, so the turn buoys and gates stand out.
+@export_range(0.1, 1.0, 0.05, "suffix:m") var guide_draw_radius: float = 0.3
 ## Width of the glowing strip outside the next buoy where the top score is.
 @export_range(0.0, 4.0, 0.1, "suffix:m") var sweet_spot_width: float = 0.7
 
@@ -168,7 +170,7 @@ func _draw_course(entry: float, course_marks: Array[Mark], current: bool) -> voi
 			continue
 		_draw_checkers(gate)
 		for side: float in [-1.0, 1.0]:
-			_draw_buoy(Vector2(side * gate_half_width, -gate), guide_draw_radius * 1.3, GREEN)
+			_draw_buoy(Vector2(side * gate_half_width, -gate), gate_draw_radius, GREEN)
 
 	for i in BUOY_COUNT:
 		var y := -(entry + gate_to_buoy + buoy_spacing * i)

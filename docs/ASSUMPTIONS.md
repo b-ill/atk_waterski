@@ -65,7 +65,8 @@ there are occasional obstacles.
   lower 45% of the screen. `ui/lean_slider.gd`.
 - Keys and gamepad stick still work. P or Esc pauses, R restarts, M mutes.
 - Losing window focus pauses the run.
-- The first pass of every run shows coaching ("PULL OUT LEFT", "CUT RIGHT!").
+- The first pass of every run shows LEFT and RIGHT between the buoys. The messages before
+  the gates confused playtesters and are gone.
 
 ### Look and sound
 - Text uses Godot's built-in font, fattened and slanted, so there is no font
@@ -82,7 +83,7 @@ there are occasional obstacles.
   untouched, and pressing F6 on `ride.tscn` still gives you the sandbox.
 - Python is not installed on this PC, so I did not re-run `tools/make_art.py`.
   The buoys, gates and banks are drawn in code rather than added to it.
-- **Version number** on the title screen is `config/version` in `project.godot`, 1.3 now.
+- **Version number** on the title screen is `config/version` in `project.godot`, 1.4 now.
   Raise it by hand before publishing.
 - **Web build** plays in a desktop browser at phone size, by simulated touch. A real
   phone (touch feel, frame rate, sound) is still untested.

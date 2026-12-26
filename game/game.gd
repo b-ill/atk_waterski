@@ -64,8 +64,9 @@ const WATER_PERIOD := 40.0  ## Must match PERIOD in water.gdshader.
 @export_group("View")
 ## Metres that must fit on screen. The skier swings to about 14 m either side.
 @export var view_metres := Vector2(33.6, 56.0)
-## Kept clear at the bottom of the screen for the slider, in canvas pixels.
-@export var slider_space := 215.0
+## How far down the screen the skier rides, straight behind the boat. High enough
+## that a thumb on the slider does not cover them.
+@export_range(0.4, 0.9, 0.01) var skier_screen_height: float = 0.64
 @export_range(0.3, 1.0, 0.05) var title_zoom: float = 0.65
 
 var state := State.TITLE
@@ -535,17 +536,15 @@ func _finish_run() -> void:
 	results.present(shown, place)
 
 
-## Coaches the player through the first pass of a run.
+## Coaches the player from buoy to buoy on the first pass of a run.
 func _update_hint() -> void:
 	if _passes > 0 or _state_time < 1.4:
 		hud.set_hint("")
 		return
 	var advice := _pilot.lean(ride, course)
-	var approaching := -ride.skier_pos.y < course.entry_distance
-	if course.next_buoy >= Course.BUOY_COUNT or is_zero_approx(advice):
+	var started := -ride.skier_pos.y >= course.entry_distance
+	if not started or course.next_buoy >= Course.BUOY_COUNT or is_zero_approx(advice):
 		hud.set_hint("")
-	elif approaching:
-		hud.set_hint("<<<  PULL OUT LEFT" if advice < 0.0 else "CUT RIGHT!  >>>")
 	else:
 		hud.set_hint("RIGHT  >>>" if advice > 0.0 else "<<<  LEFT")
 
@@ -568,8 +567,7 @@ func _update_camera(delta: float) -> void:
 		_camera_y = lerpf(_camera_y, ride.drawn_skier_pos.y - ride.rope_length * 0.7, 1.0 - exp(-3.0 * delta))
 	else:
 		_camera_y = ride.drawn_boat_pos.y
-	# Straight behind the boat, the skier sits just above the slider.
-	var boat_screen_y := screen.y - slider_space - (ride.rope_length + 1.5) * zoom
+	var boat_screen_y := screen.y * skier_screen_height - ride.rope_length * zoom
 	if state == State.TITLE or state == State.SETUP:
 		# Pulled back, so the demo skier shows between the logo and the panel.
 		zoom *= title_zoom
@@ -594,7 +592,7 @@ func _update_warnings() -> void:
 		for obstacle in obstacles.active:
 			var spot: Vector2 = to_screen * obstacle.home
 			var seconds := (ride.skier_pos.y - obstacle.home.y) / ride.boat_speed
-			if spot.y < 150.0 and seconds < warning_seconds:
+			if spot.y < 100.0 and seconds < warning_seconds:
 				signs.append(spot.x)
 	hud.warnings = signs
 

@@ -28,14 +28,14 @@ var _time := 0.0
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_score_text = _add(PunchText.make("0", 62, PunchText.Look.GOLD, 0.0), 0.0, Rect2(-348, 14, 330, 70))
-	_speed_text = _add(PunchText.make("", 40, PunchText.Look.CYAN, 1.0), 0.0, Rect2(-10, 12, 270, 50))
-	_rope_text = _add(PunchText.make("", 34, PunchText.Look.PINK, 1.0), 0.0, Rect2(-10, 62, 270, 44))
-	_streak_text = _add(PunchText.make("", 34, PunchText.Look.GREEN, 0.0), 0.0, Rect2(-348, 148, 330, 44))
-	_callout = _add(PunchText.make("", 104, PunchText.Look.GOLD), 0.33, Rect2(-355, -80, 710, 150))
-	_callout_small = _add(PunchText.make("", 46, PunchText.Look.CYAN), 0.33, Rect2(-355, 62, 710, 64))
-	_notice = _add(PunchText.make("", 46, PunchText.Look.RED), 0.33, Rect2(-355, 130, 710, 64))
-	_hint = _add(PunchText.make("", 50, PunchText.Look.PLAIN), 1.0, Rect2(-355, -272, 710, 72))
+	_score_text = _add(PunchText.make("0", 50, PunchText.Look.GOLD, 0.0), 0.0, Rect2(-350, 10, 216, 58))
+	_speed_text = _add(PunchText.make("", 34, PunchText.Look.CYAN, 1.0), 0.0, Rect2(76, 6, 200, 38))
+	_rope_text = _add(PunchText.make("", 26, PunchText.Look.PINK, 1.0), 0.0, Rect2(76, 42, 200, 32))
+	_streak_text = _add(PunchText.make("", 34, PunchText.Look.GREEN, 0.0), 0.0, Rect2(-348, 98, 330, 44))
+	_callout = _add(PunchText.make("", 104, PunchText.Look.GOLD), 0.18, Rect2(-355, -80, 710, 150))
+	_callout_small = _add(PunchText.make("", 46, PunchText.Look.CYAN), 0.18, Rect2(-355, 62, 710, 64))
+	_notice = _add(PunchText.make("", 46, PunchText.Look.RED), 0.18, Rect2(-355, 122, 710, 64))
+	_hint = _add(PunchText.make("", 50, PunchText.Look.PLAIN), 0.73, Rect2(-355, -36, 710, 72))
 	_callout.hide()
 	_callout_small.hide()
 	_notice.hide()
@@ -48,7 +48,7 @@ func _ready() -> void:
 
 	_pause = Arcade.button("II", 30, Arcade.PURPLE, func() -> void: pause_pressed.emit())
 	add_child(_pause)
-	Arcade.place(_pause, Vector2(0.5, 0.0), Rect2(278, 18, 66, 66))
+	Arcade.place(_pause, Vector2(0.5, 0.0), Rect2(286, 10, 58, 58))
 
 
 func _add(made: PunchText, anchor_y: float, box: Rect2) -> PunchText:
@@ -127,14 +127,14 @@ func _draw() -> void:
 	var left := size.x * 0.5 - COLUMN * 0.5
 	# A slanted slab behind the readouts, full width so it suits any screen.
 	draw_colored_polygon(PackedVector2Array([
-		Vector2.ZERO, Vector2(size.x, 0.0), Vector2(size.x, 108.0), Vector2(0.0, 134.0),
+		Vector2.ZERO, Vector2(size.x, 0.0), Vector2(size.x, 76.0), Vector2(0.0, 88.0),
 	]), Color(Arcade.INK, 0.62))
-	draw_line(Vector2(0.0, 137.0), Vector2(size.x, 111.0), Arcade.PINK, 6.0)
-	draw_line(Vector2(0.0, 144.0), Vector2(size.x, 118.0), Arcade.CYAN, 3.0)
+	draw_line(Vector2(0.0, 91.0), Vector2(size.x, 79.0), Arcade.PINK, 6.0)
+	draw_line(Vector2(0.0, 98.0), Vector2(size.x, 86.0), Arcade.CYAN, 3.0)
 
 	# A flashing sign under the slab for anything hidden above it.
 	for x in warnings:
-		var at := Vector2(clampf(x, 50.0, size.x - 50.0), 200.0)
+		var at := Vector2(clampf(x, 50.0, size.x - 50.0), 152.0)
 		var flash := sin(_time * 22.0) > 0.0
 		for layer: Array in [[46.0, Arcade.INK], [36.0, Arcade.YELLOW if flash else Arcade.RED]]:
 			var radius: float = layer[0]
@@ -146,7 +146,7 @@ func _draw() -> void:
 
 	# One pip per buoy of this pass.
 	for i in buoy_marks.size():
-		var at := Vector2(left + 34.0 + i * 36.0, 106.0 - i * 1.3)
+		var at := Vector2(left + 252.0 + i * 33.0, 42.0)
 		Shapes.draw_disc(self, at, 15.0, Arcade.INK)
 		match buoy_marks[i]:
 			Course.Mark.GOOD:
