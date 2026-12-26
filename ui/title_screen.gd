@@ -4,7 +4,7 @@ extends Control
 
 signal start_pressed
 
-var start_kmh := 58
+var start_kmh := 46
 
 var _logo: Array[PunchText] = []
 var _best_score: PunchText
@@ -50,6 +50,12 @@ func _ready() -> void:
 	_mute = _add_button("", 34, Arcade.PURPLE, Rect2(90, -140, 232, 76), _toggle_mute)
 	_prompt = _add(PunchText.make("", 24, PunchText.Look.PLAIN), 1.0, Rect2(-350, -50, 700, 34))
 	_prompt.extrude = false
+
+	var version := PunchText.make("V" + str(ProjectSettings.get_setting("application/config/version")), 22, PunchText.Look.PLAIN)
+	version.extrude = false
+	version.modulate.a = 0.75
+	add_child(version)
+	Arcade.place(version, Vector2(1.0, 0.0), Rect2(-100, 12, 90, 30))
 
 	_build_scores()
 	refresh()

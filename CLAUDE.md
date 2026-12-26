@@ -53,7 +53,7 @@ one-handed reach at the buoy may come later; not now.
   close to the buoy. If the ride is retuned, run the tests: they show how wide
   the skier passes each buoy at every speed, and refit `game/autopilot.gd`.
   Then rerun `tools/find_obstacle_spots.gd`, which keeps obstacles avoidable.
-- Every run starts at 58 km/h. The rope is 14.25 m, set in `ride.tscn`, and does not
+- Every run starts at 46 km/h. The rope is 16 m, set in `ride.tscn`, and does not
   change during a run.
   One missed buoy or collision ends the run; a missed gate only loses its bonus. The rope is drawn in one constant colour.
 - The water stays calm and low-contrast: it must not draw the eye.
@@ -116,7 +116,7 @@ Needs the 4.7.2 export templates (Editor > Manage Export Templates). Then:
     godot --path . --headless --export-release Web build/web/index.html
 
 To publish, run `tools/publish_web.ps1`: it builds, commits only the built files to
-`gh-pages`, and pushes. `-NoPush` stops before the push. It publishes to a public
+`gh-pages`, and pushes. `-NoPush` stops before the push. Raise `config/version` in `project.godot` first: the title screen shows it. It publishes to a public
 page, so push only when the developer asks. Never merge `gh-pages` into `main`.
 
 `build/` is git-ignored. Browsers will not run it from a file:// path; use the

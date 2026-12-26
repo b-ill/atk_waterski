@@ -10,14 +10,13 @@ there are occasional obstacles.
 
 ## Open questions
 
-1. **Is 58 km/h the right place to start?** It is the men's tournament speed. Your
-   own runs all started at 70, so it may feel slow to you, but the recipient has
-   not practised. First entry of `speeds_kmh` on the Game node.
+1. **Is 46 km/h with a 16 m rope easy enough?** Eased from 58 km/h and 14.25 m because
+   some players found it too hard. `speeds_kmh` on the Game node, `rope_length` in `ride.tscn`.
 2. **Should an obstacle end the run?** It counts as a wipeout, like a missed buoy.
 3. **Are obstacles frequent enough?** 60% of passes after the first have one, and
    from 82 km/h some have two. `obstacle_chance` and its neighbours on the Game node.
-4. **Is the rope short enough?** It is 14.25 m, the sport's second shortening. At the
-   next one, 13 m, expect the top speeds to become impossible.
+4. **Should old best scores stay?** They do, but a given speed now earns more points
+   than before, so they are easier to beat.
 
 ## Assumptions
 
@@ -35,18 +34,18 @@ there are occasional obstacles.
 - **Buoy 1 is on the right**, so you pull out left and cut right through the gates.
 - **The boat never turns round.** Passes follow each other up an endless lake
   rather than going back and forth.
-- **Speeds** go from 58 km/h, the sport's top speed, in steps of 12 to 94 and then 100, which
-  is fantasy.
-- **Rope** is 14.25 m, set in `ride.tscn` so the sandbox and the game match.
+- **Speeds** go from 46 km/h in steps of 12 to 94 and then 100. 58 is the sport's top speed;
+  the rest is fantasy.
+- **Rope** is 16 m, set in `ride.tscn` so the sandbox and the game match.
 - **Obstacles** warn with a flashing sign while they are still off screen. Passing
   within 4 m without touching earns a small bonus.
 
 ### Scoring
-- Rounding a buoy: 300 within 0.4 m, 200 within 0.8 m, 100 beyond. Plus 10 for each
+- Rounding a buoy: 300 within 0.7 m, 200 within 1.5 m, 100 beyond. Plus 10 for each
   buoy already in the streak, up to 300.
 - Gates 150 each. All six buoys 1,000, or 2,000 if every turn was tight.
-- Everything is multiplied by boat speed: x1 at 58 km/h, x3 at 70, x5 at 82, x7 at 94, x8
-  at 100. All in `game/scoring.gd`.
+- Everything is multiplied by boat speed: x1 at 46 km/h, x3 at 58, x5 at 70, x7 at 82, x9
+  at 94, x10 at 100. All in `game/scoring.gd`.
 - The top five runs are kept, in a new file (`scores_v3.cfg`). Scores from
   earlier rules are not comparable; they are still in `save.cfg` and `scores.cfg` but no longer shown. There is no
   name entry. On the web they are stored in that browser only.
@@ -74,6 +73,8 @@ there are occasional obstacles.
   untouched, and pressing F6 on `ride.tscn` still gives you the sandbox.
 - Python is not installed on this PC, so I did not re-run `tools/make_art.py`.
   The buoys, gates and banks are drawn in code rather than added to it.
+- **Version number** on the title screen is `config/version` in `project.godot`, 1.1 now.
+  Raise it by hand before publishing.
 - **Web build** plays in a desktop browser at phone size, by simulated touch. A real
   phone (touch feel, frame rate, sound) is still untested.
 - The page is served from a `gh-pages` branch holding only the built files, filled by

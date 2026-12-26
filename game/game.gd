@@ -24,9 +24,9 @@ const WATER_PERIOD := 40.0  ## Must match PERIOD in water.gdshader.
 @export_group("Rules")
 ## Boat speeds in km/h. Every run starts at the first, so scores compare; each
 ## clean pass moves up one, 12 km/h at a time until the last. 58 is the sport's
-## top speed; the rest is pure arcade.
+## top speed; everything faster is pure arcade.
 ## After changing these or the ride, run tools/find_obstacle_spots.gd.
-@export var speeds_kmh: PackedInt32Array = [58, 70, 82, 94, 100]
+@export var speeds_kmh: PackedInt32Array = [46, 58, 70, 82, 94, 100]
 
 @export_group("Obstacles")
 ## Chance of a swimmer or shark in each pass. The first pass never has one.

@@ -4,7 +4,7 @@
 
 [node name="Ride" type="Node2D" unique_id=360963767]
 script = ExtResource("1_ride")
-rope_length = 14.25
+rope_length = 16.0
 side_grip = 9.0
 glide_drag = 1.0
 max_edge_angle_deg = 90.0

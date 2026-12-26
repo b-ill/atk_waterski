@@ -41,7 +41,7 @@ const OUTLINE := Color("1a0a3c")
 @export_range(0.1, 1.0, 0.05, "suffix:m") var buoy_draw_radius: float = 0.7
 @export_range(0.1, 1.0, 0.05, "suffix:m") var guide_draw_radius: float = 0.5
 ## Width of the glowing strip outside the next buoy where the top score is.
-@export_range(0.0, 4.0, 0.1, "suffix:m") var sweet_spot_width: float = 0.4
+@export_range(0.0, 4.0, 0.1, "suffix:m") var sweet_spot_width: float = 0.7
 
 var entry_distance := 0.0
 var next_buoy := 0

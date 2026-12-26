@@ -1,5 +1,13 @@
 # Work log
 
+## 25 December 2026, easier (version 1.1)
+
+Some players found it too hard. Runs start one step slower, at 46 km/h, and the rope
+is one step longer, 16 m. The later speeds are unchanged, so a run has one more step.
+Points start at x1 at 46, so 58 is now x3. Turn grades are back to 0.7 and 1.5 m, as when
+the rope was last 16 m. Autopilot and obstacle spots refitted. The title screen shows
+the version. **Checked:** tests, and screenshots. **Not checked:** a person playing it.
+
 ## 24 December 2026, web frame rate
 
 Bill saw poor frame rate on the live page, on a gaming desktop. Measured in headless

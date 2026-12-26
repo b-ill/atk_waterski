@@ -10,7 +10,7 @@ const SECTIONS := 6
 const TITLE := 0
 const RESULTS := 3
 
-const SPEEDS: PackedInt32Array = [58, 70, 82, 94, 100]
+const SPEEDS: PackedInt32Array = [46, 58, 70, 82, 94, 100]
 const Finder := preload("res://tools/find_obstacle_spots.gd")
 
 var _failures := 0
@@ -133,7 +133,7 @@ func _test_scoring() -> void:
 		var points := Scoring.buoy_points(Scoring.Turn.GOOD, 0, kmh)
 		_check(points > last, "a faster boat is worth more")
 		last = points
-	_check(Scoring.multiplier(58) == 1 and Scoring.multiplier(70) == 3 and Scoring.multiplier(100) == 8, "multipliers")
+	_check(Scoring.multiplier(46) == 1 and Scoring.multiplier(58) == 3 and Scoring.multiplier(100) == 10, "multipliers")
 	_check(Scoring.with_commas(1234567) == "1,234,567", "commas")
 	_check(Scoring.with_commas(120) == "120", "no comma under a thousand")
 	_sections_done += 1
