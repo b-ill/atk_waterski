@@ -49,16 +49,19 @@ one-handed reach at the buoy may come later; not now.
 ## Design direction
 
 - Look: over-the-top 90s arcade, with punched-up text (`ui/punch_text.gd`).
-- Difficulty is boat speed and rope length, in the sport's own steps (34 to 58 km/h by 3;
-  18.25, 16, 14.25, 13 m). The player picks the start, and after each clean pass picks a
+- Difficulty is boat speed and rope length, in the sport's own steps (22 to 36 mph by 2;
+  60, 53, 47, 43 ft). The player picks the start, and after each clean pass picks a
   faster boat or a shorter rope. A buoy is worth the same at every level; each step up
   counts as one average pass (2,500), paid as a head start on the first clean pass.
-  The skill is turning close to the buoy. If the ride is retuned, run the tests: they show how wide
+  Clearing 36 mph on 43 ft opens overdrive: 38 to 58 mph, stepping up without asking.
+- Show speeds in mph and rope in feet, never km/h or metres. The world itself, the physics
+  and `rope_lengths` stay in metres; `Ride.MPH` and `Ride.FOOT` convert.
+- The skill is turning close to the buoy. If the ride is retuned, run the tests: they show how wide
   the skier passes each buoy on every level, and refit `game/autopilot.gd`.
   Then rerun `tools/find_obstacle_spots.gd`, which keeps obstacles avoidable.
 - Speeds and ropes are lists on the Game node. The rope in `ride.tscn` is only for the
   sandbox. Levels the ride cannot ski are left out of `game/obstacle_spots.gd`, and the
-  game does not offer them: 13 m needs 46 km/h, and 12 m or less is out of reach.
+  game does not offer them: 43 ft (13 m) needs 28 mph, and 12 m or less is out of reach.
   A new rope length also needs an entry in `Scoring.GRADES`.
 - One missed buoy or collision ends the run; a missed gate only loses its bonus. The rope is drawn in one constant colour.
 - The water stays calm and low-contrast: it must not draw the eye.

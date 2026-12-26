@@ -14,23 +14,24 @@ progress is in [WORKLOG.md](WORKLOG.md).
    apart, then cut right through the checkered start gates.
 3. **Course.** Gates, six buoys alternating right and left, gates. From the second
    pass on there may be a swimmer or a shark between two buoys.
-4. **Between passes.** The game stops and asks: faster boat or shorter rope? With neither
-   left (58 km/h, 13 m) the passes just keep coming.
+4. **Between passes.** The game stops and asks: faster boat or shorter rope? After 36 mph
+   on 43 ft comes overdrive, which speeds up by itself: 38 to 58 mph, then it stays there.
 5. **One wipeout** (a missed buoy or a collision) ends the run, then results and
    best scores. Missing a gate only loses its bonus.
 
 ## Why it gets hard
 
-Speeds go from 34 to 58 km/h in steps of 3, ropes from 18.25 m to 13 m, both as in the
-sport. At 58 km/h a full-lean swing clears the buoys by about 3.1 m on 18.25 m, 2.0 on
-16, 1.0 on 14.25 and 0.2 on 13. What counts as tight or good scales with the rope
+Speeds go from 22 to 36 mph in steps of 2, ropes from 60 ft to 43 ft (18.25 to 13 m), both
+as in the sport. At 36 mph a full-lean swing clears the buoys by about 10 ft on 60 ft, 6.5
+on 53, 3 on 47 and 0.8 on 43. What counts as tight or good scales with the rope
 (`Scoring.GRADES`), and turning too early misses. The leeway in when to swap sides goes
-from about 2.1 s at the easiest level to 0.9 s at the hardest.
+from about 2.1 s at the easiest level to 0.9 s at 36 mph on 43 ft, then through overdrive to 0.3 s at 58 mph.
 
 Obstacles only appear at spots listed in `game/obstacle_spots.gd`. The tool that
 writes the list skis each gap at each speed and rope 65 times, swapping sides at different
 moments, and keeps a spot only if at least half the usual leeway (never under a
 quarter second) still clears it and rounds the next buoy.
+No spot is fair at 58 mph, so there are none there.
 
 ## Structure
 

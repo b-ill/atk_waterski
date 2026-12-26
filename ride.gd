@@ -18,6 +18,9 @@ extends Node2D
 
 const BOAT_DIR := Vector2.UP
 const GRAVITY := 9.81
+## For showing and setting values: the simulation itself is in metres.
+const MPH := 0.44704  ## Metres per second.
+const FOOT := 0.3048  ## Metres.
 
 const BOAT_TEXTURE: Texture2D = preload("res://art/boat.svg")
 ## Where the boat drawing sits around the pylon, in metres.
@@ -37,7 +40,7 @@ const HANDLE_POINTS: Array[Vector2] = [
 ]
 
 @export_group("Boat")
-## Metres per second. 16.1 m/s is 58 km/h (36 mph); 15.3 m/s is 55 km/h (34 mph).
+## Metres per second. 16.1 m/s is 36 mph; 15.2 m/s is 34 mph.
 @export_range(5.0, 20.0, 0.1, "suffix:m/s") var boat_speed: float = 16.1
 
 @export_group("Rope")
@@ -245,12 +248,12 @@ func _process(delta: float) -> void:
 	camera.zoom = Vector2.ONE * pixels_per_metre
 	camera.position = drawn_boat_pos - BOAT_DIR * rope_length * 0.45
 	readout.text = (
-		"Boat %.0f km/h    Skier %.0f km/h\n" % [boat_speed * 3.6, skier_vel.length() * 3.6]
-		+ "Rope %.2f m    %s\n" % [rope_length, "load %.1f g" % rope_load_g if rope_taut else "SLACK"]
-		+ "Lean %+.0f deg    Ski %+.0f deg to boat    %.1f m off centre\n" % [
+		"Boat %.0f mph    Skier %.0f mph\n" % [boat_speed / MPH, skier_vel.length() / MPH]
+		+ "Rope %.0f ft    %s\n" % [rope_length / FOOT, "load %.1f g" % rope_load_g if rope_taut else "SLACK"]
+		+ "Lean %+.0f deg    Ski %+.0f deg to boat    %.0f ft off centre\n" % [
 			rad_to_deg(edge_angle),
 			rad_to_deg(BOAT_DIR.angle_to(ski_heading)),
-			skier_pos.x - boat_pos.x,
+			(skier_pos.x - boat_pos.x) / FOOT,
 		]
 		+ "Full lean %.1f deg\n" % rad_to_deg(_peak_attack_angle())
 		+ "A/D or arrows: lean    R: reset"

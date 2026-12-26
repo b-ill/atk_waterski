@@ -19,7 +19,6 @@ var speed_index := 0
 var rope_index := 0
 
 var _speed: PunchText
-var _speed_small: PunchText
 var _rope: PunchText
 var _rope_small: PunchText
 var _word: PunchText
@@ -43,8 +42,7 @@ func _ready() -> void:
 
 	_add_panel(Rect2(-338, -470, 676, 226))
 	_add(PunchText.make("BOAT SPEED", 36, PunchText.Look.PLAIN), Rect2(-200, -462, 400, 48))
-	_speed = _add(PunchText.make("", 72, PunchText.Look.CYAN), Rect2(-140, -406, 280, 84))
-	_speed_small = _add(PunchText.make("", 32, PunchText.Look.PLAIN), Rect2(-140, -316, 280, 44))
+	_speed = _add(PunchText.make("", 84, PunchText.Look.CYAN), Rect2(-140, -394, 280, 100))
 	_slower = _add_step("SLOWER", "EASIER", -1.0, -400.0, change_speed.bind(-1))
 	_faster = _add_step("FASTER", "HARDER", 1.0, -400.0, change_speed.bind(1))
 
@@ -102,8 +100,8 @@ func _add_step(text: String, effect: String, side: float, top: float, on_press: 
 
 
 ## Opens at the last start chosen, or the nearest one that is still offered.
-func present(kmh: int, rope: float) -> void:
-	speed_index = maxi(speeds.find(kmh), 0)
+func present(mph: int, rope: float) -> void:
+	speed_index = maxi(speeds.find(mph), 0)
 	rope_index = maxi(ropes.find(rope), 0)
 	_fit_rope()
 	_note.text = ""
@@ -149,19 +147,18 @@ func _band(step: int) -> int:
 
 
 func _refresh() -> void:
-	var kmh := speeds[speed_index]
-	_speed.text = "%d KM/H" % kmh
-	_speed_small.text = "%d MPH" % Arcade.mph(kmh)
-	_rope.text = Arcade.metres(ropes[rope_index])
+	var mph := speeds[speed_index]
+	_speed.text = "%d MPH" % mph
+	_rope.text = Arcade.feet(ropes[rope_index])
 	_rope_small.text = Arcade.feet_off(ropes[rope_index])
 	_slower.disabled = speed_index == 0
 	_faster.disabled = speed_index == speeds.size() - 1
 	_longer.disabled = rope_index == 0
 	var at_shortest := rope_index == ropes.size() - 1
-	var too_slow := not at_shortest and not ObstacleSpots.skiable(kmh, ropes[rope_index + 1])
+	var too_slow := not at_shortest and not ObstacleSpots.skiable(mph, ropes[rope_index + 1])
 	_shorter.disabled = at_shortest or too_slow
 	if too_slow and _note.text.is_empty():
-		_note.text = "%s NEEDS A FASTER BOAT" % Arcade.metres(ropes[rope_index + 1])
+		_note.text = "%s NEEDS A FASTER BOAT" % Arcade.feet(ropes[rope_index + 1])
 
 	_word.text = "DIFFICULTY: %s" % WORDS[_band(_steps())]
 	_word.look = WORD_LOOKS[_band(_steps())]

@@ -1,5 +1,14 @@
 # Work log
 
+## 25 December 2026, overdrive, mph and feet (version 1.3)
+
+Everything shown is now in mph and feet. The speeds moved to the American 2 mph steps, 22
+to 36, rather than odd conversions of the km/h ones. After a clean pass at 36 mph on 43 ft,
+overdrive carries on from 38 to 58 mph. **Measured:** at 13 m a pass is possible up to
+109 km/h (68 mph), but past 94 km/h (58 mph) the leeway is too short to hit reliably.
+**Checked:** the autopilot skis all 40 levels, and a whole run through overdrive; tests;
+screenshots. **Not checked:** a person playing it, touch, the web build.
+
 ## 25 December 2026, real slalom scoring (version 1.2)
 
 Bill asked for the sport's own speeds, ropes and scoring. SKI! now opens a screen to pick

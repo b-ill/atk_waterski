@@ -3,7 +3,7 @@ extends RefCounted
 ## The points rules, kept free of nodes so the tests can check them.
 ##
 ## As in the sport, a buoy is worth the same at any boat speed and rope length.
-## Going harder pays because each step up, 3 km/h or one rope shortening, stands
+## Going harder pays because each step up, 2 mph or one rope shortening, stands
 ## for one more pass skied: starting `n` steps up earns `n` average passes, paid
 ## when the first pass is skied clean.
 
@@ -11,10 +11,10 @@ enum Turn { TIGHT, GOOD, WIDE }
 
 ## Rope length in centimetres -> how far outside the buoy, in metres, still
 ## earns TIGHT and GOOD. A shorter rope cannot swing as wide, so it is judged
-## closer. Fitted against the ride: at full lean and top speed the skier passes
+## closer. Fitted against the ride: at full lean and 36 mph the skier passes
 ## about 3.1, 2.0, 1.0 and 0.2 m outside.
 const GRADES := {
-	1825: Vector2(1.1, 2.4), 1600: Vector2(0.7, 1.5), 1425: Vector2(0.4, 0.8), 1300: Vector2(0.0, 0.1),
+	1825: Vector2(1.1, 2.4), 1600: Vector2(0.7, 1.5), 1425: Vector2(0.4, 0.8), 1300: Vector2(0.0, 0.25),
 }
 const TURN_POINTS: Array[int] = [300, 200, 100]
 const GATE_POINTS := 150

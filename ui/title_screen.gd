@@ -105,8 +105,8 @@ func show_scores(on: bool) -> void:
 		if i < SaveData.top_runs.size():
 			var run := SaveData.top_runs[i]
 			_rows[i * 2].text = "%d.  %s" % [i + 1, Scoring.with_commas(run["score"])]
-			_rows[i * 2 + 1].text = "TOP PASS %d @ %d KM/H, %s     CLEAN PASSES %d" % [
-				run["top_buoys"], run["top_kmh"], Arcade.metres(run["top_rope"]), run["clean_passes"],
+			_rows[i * 2 + 1].text = "TOP PASS %d @ %d MPH, %s     CLEAN PASSES %d" % [
+				run["top_buoys"], run["top_mph"], Arcade.feet(run["top_rope"]), run["clean_passes"],
 			]
 	_scores.visible = on
 
@@ -121,7 +121,7 @@ func refresh() -> void:
 		_best_pass.text = "PICK YOUR SPEED AND ROPE"
 	else:
 		var run := SaveData.top_runs[0]
-		_best_pass.text = "TOP PASS  %d @ %d KM/H, %s" % [run["top_buoys"], run["top_kmh"], Arcade.metres(run["top_rope"])]
+		_best_pass.text = "TOP PASS  %d @ %d MPH, %s" % [run["top_buoys"], run["top_mph"], Arcade.feet(run["top_rope"])]
 	_mute.text = "SOUND OFF" if SaveData.muted else "SOUND ON"
 	var touch := OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 	_prompt.text = "SLIDE THE HANDLE TO LEAN" if touch else "ARROWS OR A / D TO LEAN     ENTER TO SKI     P TO PAUSE"

@@ -64,15 +64,15 @@ static func fill_parent(control: Control) -> void:
 	control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
-## 18.25 as "18.25 M", 16.0 as "16 M".
-static func metres(length: float) -> String:
-	return "%s M" % String.num(length, 2).trim_suffix(".0")
+## A rope length in the feet American skiers use: 75 less the feet taken off, so
+## 16 m, "22 off", is 53 FT.
+static func feet(metres: float) -> String:
+	return "%d FT" % (75 - _feet_off(metres))
 
 
-## American skiers name a rope by the feet taken off a 75 foot line.
-static func feet_off(length: float) -> String:
-	return "%d OFF" % floori(75.0 - length * 3.28084)
+static func feet_off(metres: float) -> String:
+	return "%d OFF" % _feet_off(metres)
 
 
-static func mph(kmh: float) -> int:
-	return roundi(kmh * 0.621371)
+static func _feet_off(metres: float) -> int:
+	return floori(75.0 - metres / Ride.FOOT)

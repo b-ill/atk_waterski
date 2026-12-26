@@ -61,7 +61,7 @@ func present(run: Dictionary, place: int) -> void:
 		_verdict.text = "NUMBER %d ON YOUR LIST" % (place + 1)
 	else:
 		_verdict.text = "BEST IS %s" % Scoring.with_commas(SaveData.best_score())
-	_lines[0].text = "TOP PASS   %d @ %d KM/H, %s" % [run["top_buoys"], run["top_kmh"], Arcade.metres(run["top_rope"])]
+	_lines[0].text = "TOP PASS   %d @ %d MPH, %s" % [run["top_buoys"], run["top_mph"], Arcade.feet(run["top_rope"])]
 	_lines[1].text = "BUOYS ROUNDED   %d" % run["buoys"]
 	_lines[2].text = "TIGHT TURNS   %d" % run["tight"]
 	_lines[3].text = "CLEAN PASSES   %d" % run["clean_passes"]

@@ -67,9 +67,12 @@ func reset() -> void:
 	set_hint("")
 
 
-func set_level(kmh: float, rope: float) -> void:
-	_speed_text.text = "%d KM/H" % roundi(kmh)
-	_rope_text.text = "%s ROPE" % Arcade.metres(rope)
+func set_level(mph: float, rope: float, overdrive: bool) -> void:
+	var look := PunchText.Look.RED if overdrive else PunchText.Look.CYAN
+	if _speed_text.look != look:
+		_speed_text.look = look
+	_speed_text.text = "%d MPH" % roundi(mph)
+	_rope_text.text = "%s ROPE" % Arcade.feet(rope)
 
 
 func pop_level() -> void:

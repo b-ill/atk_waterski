@@ -10,14 +10,13 @@ there are occasional obstacles.
 
 ## Open questions
 
-1. **Should the rope go shorter than 13 m?** In the sport it goes on to 12, 11.25, 10.75 m
-   and less. There the skier reaches past the handle with arm and body; ours cannot, so
-   12 m misses every buoy. It would need a reach added to the ride. Until then the top level
-   is 58 km/h on 13 m, which repeats, and is more forgiving than the old 100 km/h was.
+1. **Should the rope go shorter than 43 ft (13 m)?** In the sport it goes on to 12, 11.25,
+   10.75 m and less. There the skier reaches past the handle with arm and body; ours cannot,
+   so 12 m misses every buoy. It would need a reach added to the ride.
 2. **Should an obstacle end the run?** It counts as a wipeout, like a missed buoy.
 3. **Are obstacles frequent enough?** 60% of passes after the first have one, and
    from 6 steps above the easiest level some have two. `obstacle_chance` and its neighbours on the Game node.
-4. **Is 34 km/h the right slowest speed?** The sport goes slower for children.
+4. **Is 22 mph the right slowest speed?** The sport goes slower for children.
 
 ## Assumptions
 
@@ -35,10 +34,14 @@ there are occasional obstacles.
 - **Buoy 1 is on the right**, so you pull out left and cut right through the gates.
 - **The boat never turns round.** Passes follow each other up an endless lake
   rather than going back and forth.
-- **Speeds** are 34 to 58 km/h in steps of 3. **Ropes** are 18.25, 16, 14.25 and 13 m. The
-  58 km/h maximum and the rope lengths match the 2018 IWWF rules.
-- **13 m needs 46 km/h or more**: a slower boat cannot swing the skier out to the buoys.
+- **Speeds** are 22 to 36 mph in steps of 2, the American steps. **Ropes** are 60, 53, 47 and
+  43 ft, which are 15, 22, 28 and 32 off a 75 ft line and 18.25, 16, 14.25 and 13 m. The top
+  speed and the metric lengths match the 2018 IWWF rules (58 km/h); the mph steps and feet
+  are from general knowledge.
+- **43 ft needs 28 mph or more**: a slower boat cannot swing the skier out to the buoys.
   The button is greyed out and says so.
+- **Overdrive** is 38 to 58 mph in steps of 2, only on 43 ft, and cannot be picked as a start.
+  There is only one way up, so it speeds up without stopping to ask. `overdrive_mph`.
 - **Difficulty** is the number of steps up, counting speed and rope alike.
 - **Ski again** keeps the last start; MENU then SKI! changes it. The start is remembered.
 - **Obstacles** warn with a flashing sign while they are still off screen. Passing
@@ -46,7 +49,7 @@ there are occasional obstacles.
 
 ### Scoring
 - Rounding a buoy: 300 tight, 200 good, 100 wide. The limits scale with the rope, such as
-  0.7 and 1.5 m on 16 m. The streak is still shown but no longer pays, so that a pass is
+  0.7 and 1.5 m on the 53 ft rope. The streak is still shown but no longer pays, so that a pass is
   worth the same whenever it is skied.
 - Gates 150 each. All six buoys 1,000, or 2,000 if every turn was tight.
 - No multiplier. An average pass is 2,500: both gates, six good turns and the clean pass
@@ -79,7 +82,7 @@ there are occasional obstacles.
   untouched, and pressing F6 on `ride.tscn` still gives you the sandbox.
 - Python is not installed on this PC, so I did not re-run `tools/make_art.py`.
   The buoys, gates and banks are drawn in code rather than added to it.
-- **Version number** on the title screen is `config/version` in `project.godot`, 1.2 now.
+- **Version number** on the title screen is `config/version` in `project.godot`, 1.3 now.
   Raise it by hand before publishing.
 - **Web build** plays in a desktop browser at phone size, by simulated touch. A real
   phone (touch feel, frame rate, sound) is still untested.

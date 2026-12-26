@@ -13,7 +13,8 @@ const SKIING := 2
 const STEPPING_UP := 3
 const RESULTS := 5
 
-const SPEEDS: PackedInt32Array = [34, 37, 40, 43, 46, 49, 52, 55, 58]
+const SPEEDS: PackedInt32Array = [22, 24, 26, 28, 30, 32, 34, 36]
+const OVERDRIVE: PackedInt32Array = [38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58]
 const ROPES: PackedFloat32Array = [18.25, 16.0, 14.25, 13.0]
 const Finder := preload("res://tools/find_obstacle_spots.gd")
 
@@ -49,13 +50,16 @@ func _test_course_is_skiable() -> void:
 	print("Course is skiable on every level")
 	for rope in ROPES:
 		_check(ObstacleSpots.skiable(SPEEDS[-1], rope), "%.2f m is offered at top speed" % rope)
-		for kmh in SPEEDS:
-			if ObstacleSpots.skiable(kmh, rope):
-				_ski_level(kmh, rope)
+		for mph in SPEEDS:
+			if ObstacleSpots.skiable(mph, rope):
+				_ski_level(mph, rope)
+	for mph in OVERDRIVE:
+		_check(ObstacleSpots.skiable(mph, ROPES[-1]), "%d mph overdrive is offered" % mph)
+		_ski_level(mph, ROPES[-1])
 	_sections_done += 1
 
 
-func _ski_level(kmh: int, rope: float) -> void:
+func _ski_level(mph: int, rope: float) -> void:
 	var ride: Ride = (load("res://ride.tscn") as PackedScene).instantiate()
 	var course := Course.new()
 	var pilot := Autopilot.new()
@@ -66,7 +70,7 @@ func _ski_level(kmh: int, rope: float) -> void:
 		widths.append("%.1f" % outside)
 		counts[0] += int(rounded)
 		counts[2] += int(Scoring.grade(outside, rope) != Scoring.Turn.WIDE))
-	ride.boat_speed = kmh / 3.6
+	ride.boat_speed = mph * Ride.MPH
 	ride.rope_length = rope
 	ride.reset()
 	course.place(ride.rope_length + ride.boat_speed * 7.0, ride.boat_speed)
@@ -74,8 +78,8 @@ func _ski_level(kmh: int, rope: float) -> void:
 		var from := ride.skier_pos
 		ride.step(TICK, pilot.lean(ride, course))
 		course.check(from, ride.skier_pos)
-	print("  %2d km/h, %5.2f m: metres outside each buoy %s" % [kmh, rope, " ".join(widths)])
-	var level := "%d km/h, %.2f m" % [kmh, rope]
+	print("  %2d mph, %5.2f m: metres outside each buoy %s" % [mph, rope, " ".join(widths)])
+	var level := "%d mph, %.2f m" % [mph, rope]
 	_check(counts[0] == Course.BUOY_COUNT, level + " rounds all six")
 	_check(counts[1] == 2, level + " makes both gates")
 	_check(counts[2] == Course.BUOY_COUNT, level + " can be skied with no wide turns")
@@ -110,16 +114,16 @@ func _test_judging() -> void:
 func _test_obstacles() -> void:
 	print("Obstacles")
 	for level: Vector2i in ObstacleSpots.SPOTS:
-		var kmh := level.x
+		var mph := level.x
 		var paths: Array[PackedVector2Array] = []
 		for step in 65:
-			paths.append(Finder.ski_gap(kmh, level.y / 100.0, -16.0 + step * Finder.SWAP_STEP))
+			paths.append(Finder.ski_gap(mph, level.y / 100.0, -16.0 + step * Finder.SWAP_STEP))
 		var tightest := INF
 		for spot: Vector2 in ObstacleSpots.SPOTS[level]:
 			var clear: Array[bool] = []
 			for path in paths:
 				clear.append(not path.is_empty() and Finder.clears(path, spot))
-			tightest = minf(tightest, Finder.seconds(Finder.longest_run(clear), kmh))
+			tightest = minf(tightest, Finder.seconds(Finder.longest_run(clear), mph))
 		_check(tightest >= Finder.MIN_WINDOW, "%s obstacles can be avoided (rerun the spot finder)" % level)
 
 	var course := Course.new()
@@ -130,7 +134,7 @@ func _test_obstacles() -> void:
 	obstacles.dodged.connect(func(_k: Obstacles.Kind, _at: Vector2) -> void: log.append("dodged"))
 	for offset: float in [0.0, 3.0, 9.0]:
 		obstacles.clear()
-		obstacles.add(course, 1, 58, 16.0)
+		obstacles.add(course, 1, 36, 16.0)
 		var one: Obstacles.Obstacle = obstacles.active[0]
 		one.kind = Obstacles.Kind.SWIMMER
 		_check(one.home.y < -course.buoy_distance(1) and one.home.y > -course.buoy_distance(2), "sits between its buoys")
@@ -159,12 +163,12 @@ func _test_save(save: Node) -> void:
 	DirAccess.remove_absolute(TEST_SAVE)
 	save.load_from_disk()
 	for score: int in [500, 900, 100, 700, 300, 800]:
-		save.record_run({"score": score, "top_buoys": 3, "top_kmh": 49, "top_rope": 16.0, "clean_passes": 0})
+		save.record_run({"score": score, "top_buoys": 3, "top_mph": 30, "top_rope": 16.0, "clean_passes": 0})
 	_check(save.top_runs.size() == 5, "keeps five runs")
 	save.load_from_disk()
 	_check(save.best_score() == 900, "best survives a reload")
 	_check(int(save.top_runs[4]["score"]) == 300, "sorted, lowest dropped")
-	var run := {"score": 0, "top_buoys": 0, "top_kmh": 58, "top_rope": 16.0, "clean_passes": 0}
+	var run := {"score": 0, "top_buoys": 0, "top_mph": 36, "top_rope": 16.0, "clean_passes": 0}
 	_check(save.record_run(run) == -1, "a zero is not a high score")
 	_sections_done += 1
 
@@ -183,44 +187,53 @@ func _test_game_loop(save: Node) -> void:
 	await process_frame
 	game.set_physics_process(false)  # Stepped by hand below, so it runs flat out.
 	_check(game.state == TITLE, "opens on the title")
-	_check(game.speeds_kmh == SPEEDS and game.rope_lengths == ROPES, "the tests cover the game's levels")
+	_check(game.speeds_mph == SPEEDS and game.overdrive_mph == OVERDRIVE and game.rope_lengths == ROPES, "the tests cover the game's levels")
 	game.obstacle_chance = 0.0
 	game.show_setup()
 	_check(game.state == SETUP and game.start_screen.visible, "SKI! asks for a start")
-	game.start_screen.present(43, 16.0)
+	game.start_screen.present(26, 16.0)
 	game.start_screen.change_speed(1)
 	game.start_screen.start()
-	_check(game.state == SKIING and game.speed_index == 4 and game.rope_index == 1, "starts where chosen")
-	_check(save.start_kmh == 46 and save.start_rope == 16.0, "remembers the start")
+	_check(game.state == SKIING and game.speed_index == 3 and game.rope_index == 1, "starts where chosen")
+	_check(save.start_mph == 28 and save.start_rope == 16.0, "remembers the start")
 
 	var pilot := Autopilot.new()
 	_ski_until_state(game, pilot, STEPPING_UP)
 	_check(game.state == STEPPING_UP and paused, "a clean pass stops for a choice")
-	_check(game.score >= Scoring.head_start(5) + 2500 - 300, "the first clean pass pays the head start")
+	_check(game.score >= Scoring.head_start(4) + 2500 - 300, "the first clean pass pays the head start")
 	var after_first: int = game.score
 	game.step_up(true)
-	_check(game.state == SKIING and not paused and game.speed_index == 4 and game.rope_index == 2, "the rope is one shorter")
+	_check(game.state == SKIING and not paused and game.speed_index == 3 and game.rope_index == 2, "the rope is one shorter")
 	_ski_until_state(game, pilot, STEPPING_UP)
 	_check(is_equal_approx(game.ride.rope_length, 14.25), "the rope was taken in")
 	_check(game.score - after_first < Scoring.head_start(2), "the head start is paid once")
 	game.step_up(false)
-	_check(game.speed_index == 5 and game.rope_index == 2, "the boat is one step faster")
+	_check(game.speed_index == 4 and game.rope_index == 2, "the boat is one step faster")
 	_ski_until_state(game, null, RESULTS)
 	_check(game.state == RESULTS, "one missed buoy ends the run")
 	_check(save.best_score() == game.score and game.score > 0, "the score is saved")
 
 	game.start_run()
-	_check(game.score == 0 and game.speed_index == 4 and game.rope_index == 1, "ski again keeps the start")
+	_check(game.score == 0 and game.speed_index == 3 and game.rope_index == 1, "ski again keeps the start")
 	_ski_until_state(game, null, RESULTS)
 	_check(game.score < Scoring.head_start(1), "a miss on the first pass pays no head start")
 
-	save.start_kmh = SPEEDS[-1]
+	save.start_mph = SPEEDS[-1]
 	save.start_rope = ROPES[-1]
 	game.start_run()
-	for i in 60 * 40:
+	game.step_screen.hide()
+	var asked := false
+	for i in 60 * 60 * 6:
 		_steer(pilot.lean(game.ride, game.course))
 		game._physics_process(TICK)
-	_check(game.state == SKIING and game._clean_passes >= 1, "the hardest level keeps going with no choice")
+		asked = asked or game.state == STEPPING_UP
+		if game.state != SKIING or game._clean_passes > OVERDRIVE.size() + 1:
+			break
+	_check(game.state == SKIING and not asked, "overdrive speeds up without asking")
+	_check(game.boat_mph() == OVERDRIVE[-1] and not game.can_step_up(), "and stops at its top speed")
+	game.speed_index = SPEEDS.size() - 1
+	game.rope_index = 2
+	_check(not game.can_overdrive() and not game.can_go_faster(), "overdrive needs the shortest rope")
 	_steer(0.0)
 	game.queue_free()
 	await process_frame
