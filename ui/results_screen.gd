@@ -58,7 +58,7 @@ func present(run: Dictionary, place: int) -> void:
 	if place == 0:
 		_verdict.text = "NEW HIGH SCORE!"
 	elif place > 0:
-		_verdict.text = "#%d ON YOUR LIST" % (place + 1)
+		_verdict.text = "#%d ON LEADERBOARD" % (place + 1)
 	else:
 		_verdict.text = "BEST IS %s" % Scoring.with_commas(SaveData.best_score())
 	_lines[0].text = "TOP PASS   %d @ %d MPH, %s" % [run["top_buoys"], run["top_mph"], Arcade.feet(run["top_rope"])]
