@@ -83,7 +83,7 @@ there are occasional obstacles.
   untouched, and pressing F6 on `ride.tscn` still gives you the sandbox.
 - Python is not installed on this PC, so I did not re-run `tools/make_art.py`.
   The buoys, gates and banks are drawn in code rather than added to it.
-- **Version number** on the title screen is `config/version` in `project.godot`, 1.4 now.
+- **Version number** on the title screen is `config/version` in `project.godot`, 1.5 now.
   Raise it by hand before publishing.
 - **Web build** plays in a desktop browser at phone size, by simulated touch. A real
   phone (touch feel, frame rate, sound) is still untested.

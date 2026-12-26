@@ -126,7 +126,7 @@ Needs the 4.7.2 export templates (Editor > Manage Export Templates). Then:
 
 To publish, run `tools/publish_web.ps1`: it builds, commits only the built files to
 `gh-pages`, and pushes. `-NoPush` stops before the push. Raise `config/version` in `project.godot` first: the title screen shows it. It publishes to a public
-page, so push only when the developer asks. Never merge `gh-pages` into `main`.
+page, so publish only when the developer says so in plain words, each time. Never merge `gh-pages` into `main`.
 
 `build/` is git-ignored. Browsers will not run it from a file:// path; use the
 editor's Remote Deploy button or any static web server.

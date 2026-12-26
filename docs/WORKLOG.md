@@ -1,5 +1,11 @@
 # Work log
 
+## 25 December 2026, green course markings (version 1.5, not published)
+
+Turn buoys and every arrow on the course are green; a rounded buoy still turns yellow. The
+arrows to buoy 1 now begin before the start gates, and arrows lead into the exit gates.
+**Checked:** tests and screenshots.
+
 ## 25 December 2026, playtest changes (version 1.4)
 
 The skier rides at 64% of the screen height instead of just above the slider, where thumbs

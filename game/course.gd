@@ -17,7 +17,7 @@ signal countdown_reached(count: int)
 enum Mark { PENDING, GOOD, MISSED }
 
 const BUOY_COUNT := 6
-const RED := Color("ff2a3d")
+const RED := Color("ff2a3d")  ## The cross on a missed buoy.
 const YELLOW := Color("ffd400")
 const GREEN := Color("22e06a")
 const OUTLINE := Color("1a0a3c")
@@ -172,6 +172,12 @@ func _draw_course(entry: float, course_marks: Array[Mark], current: bool) -> voi
 		for side: float in [-1.0, 1.0]:
 			_draw_buoy(Vector2(side * gate_half_width, -gate), gate_draw_radius, GREEN)
 
+	var before_exit := -(entry + length()) + 4.0
+	if current and _in_view(before_exit):
+		# One set either side, so the boat does not cover them.
+		for side: float in [-1.0, 1.0]:
+			_draw_arrows(Vector2(side * lane_half_width, before_exit))
+
 	for i in BUOY_COUNT:
 		var y := -(entry + gate_to_buoy + buoy_spacing * i)
 		if not _in_view(y):
@@ -185,7 +191,7 @@ func _draw_course(entry: float, course_marks: Array[Mark], current: bool) -> voi
 			_draw_sweet_spot(spot, side_of(i))
 		match course_marks[i]:
 			Mark.PENDING:
-				_draw_buoy(spot, buoy_draw_radius, RED)
+				_draw_buoy(spot, buoy_draw_radius, GREEN)
 			Mark.GOOD:
 				_draw_buoy(spot, buoy_draw_radius, YELLOW)
 			Mark.MISSED:
@@ -207,8 +213,8 @@ func _draw_checkers(gate: float) -> void:
 					Color(OUTLINE, 0.85) if (row + column) % 2 == 0 else Color(1.0, 1.0, 1.0, 0.95))
 
 
-## The start: 3, 2, 1 a second apart, START past the gates, then arrows out to
-## buoy 1.
+## The start: 3, 2, 1 a second apart, arrows in through the gates and out to
+## buoy 1, and START between them.
 func _draw_start(entry: float, current: bool) -> void:
 	if _in_view(-entry - 4.6):
 		_draw_lettering("START", Vector2(0.0, -entry - 4.6), 4.0, Color.WHITE)
@@ -227,13 +233,14 @@ func _draw_start(entry: float, current: bool) -> void:
 	var from := Vector2(3.0, -entry - 8.5)
 	var to := Vector2(buoy_offset - 1.5, -(entry + gate_to_buoy) + 4.5)
 	var way := (to - from).normalized()
-	for i in 4:
+	# Two before the line, then a gap for START.
+	for i: float in [-3.4, -2.4, 0.0, 1.0, 2.0, 3.0]:
 		var tip := from.lerp(to, i / 3.0)
 		if not _in_view(tip.y):
 			continue
 		var bright := fposmod(_time * 5.0 - i, 4.0) < 1.4
 		Shapes.draw_chevron(self, tip, way, 1.0, 1.0, 0.75, OUTLINE)
-		Shapes.draw_chevron(self, tip, way, 1.0, 1.0, 0.42, Color.WHITE if bright else YELLOW)
+		Shapes.draw_chevron(self, tip, way, 1.0, 1.0, 0.42, Color.WHITE if bright else GREEN)
 
 
 ## Text lying on the water, `height` metres tall and centred on `at`.
@@ -254,11 +261,16 @@ func _draw_sweet_spot(spot: Vector2, side: float) -> void:
 	draw_arc(spot, lerpf(0.7, 2.4, pulse), 0.0, TAU, 32, Color(YELLOW, 1.0 - pulse), 0.2)
 	var strip := Rect2(spot.x, spot.y - 3.0, side * sweet_spot_width, 6.0).abs()
 	draw_rect(strip, Color(YELLOW, 0.22 + 0.12 * sin(_time * 9.0)))
+	_draw_arrows(spot + Vector2(side * (buoy_draw_radius + 0.85), 0.1))
+
+
+## Three small arrows up the course, lit in turn, centred on `at`.
+func _draw_arrows(at: Vector2) -> void:
 	for i in 3:
-		var tip := spot + Vector2(side * (buoy_draw_radius + 0.85), 1.7 - i * 1.6)
+		var tip := at + Vector2(0.0, (1 - i) * 1.6)
 		var lit := fposmod(_time * 3.0 - i, 3.0) < 1.0
 		Shapes.draw_chevron(self, tip, Vector2.UP, 0.6, 0.5, 0.45, OUTLINE)
-		Shapes.draw_chevron(self, tip, Vector2.UP, 0.6, 0.5, 0.22, Color.WHITE if lit else Color("ff2d95"))
+		Shapes.draw_chevron(self, tip, Vector2.UP, 0.6, 0.5, 0.22, Color.WHITE if lit else GREEN)
 
 
 func _draw_buoy(at: Vector2, radius: float, color: Color) -> void:
