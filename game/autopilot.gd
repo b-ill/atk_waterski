@@ -4,13 +4,15 @@ extends RefCounted
 ## proof that the course can be skied at every boat speed with the tuned ride.
 ## It plays by the player's rules, only choosing a lean.
 
-## How far before each buoy to swap edges, at the slowest boat speed and per
-## extra km/h. Fitted against the values saved in ride.tscn: refit if those
-## change much.
-const LEAD_AT_46 := 3.5
-const LEAD_PER_KMH := 0.13
+## How far before each buoy to swap edges: at 46 km/h on a 16 m rope, per extra
+## km/h, and per metre of rope longer or shorter than that. Fitted against the
+## values saved in ride.tscn: refit if those change much.
+const LEAD := 3.4
+const LEAD_PER_KMH := 0.14
+const LEAD_PER_METRE_LONGER := 0.55
+const LEAD_PER_METRE_SHORTER := 0.9
 ## The same for the gates, where the aim is the middle rather than the far side.
-const GATE_LEAD_AT_46 := 9.5
+const GATE_LEAD := 9.5
 const GATE_LEAD_PER_KMH := 0.115
 const PULL_OUT_SECONDS := 4.6
 
@@ -24,7 +26,7 @@ var _error_for := -1
 func lean(ride: Ride, course: Course) -> float:
 	var distance := -ride.skier_pos.y
 	var speed := ride.boat_speed
-	var gate_lead := GATE_LEAD_AT_46 + GATE_LEAD_PER_KMH * (speed * 3.6 - 46.0)
+	var gate_lead := GATE_LEAD + GATE_LEAD_PER_KMH * (speed * 3.6 - 46.0)
 	var to_gate := course.entry_distance - distance
 	if to_gate > speed * PULL_OUT_SECONDS:
 		return 0.0
@@ -42,5 +44,7 @@ func lean(ride: Ride, course: Course) -> float:
 		return clampf(-ride.skier_pos.x * 0.15, -1.0, 1.0)
 
 	var side := course.side_of(target)
-	var lead := LEAD_AT_46 + LEAD_PER_KMH * (speed * 3.6 - 46.0) + _error
+	var longer := ride.rope_length - 16.0
+	var per_metre := LEAD_PER_METRE_LONGER if longer > 0.0 else LEAD_PER_METRE_SHORTER
+	var lead := LEAD + LEAD_PER_KMH * (speed * 3.6 - 46.0) + per_metre * longer + _error
 	return -side if distance > course.buoy_distance(target) - lead else side

@@ -39,9 +39,9 @@ func clear() -> void:
 
 
 ## Puts one between buoys `gap` and `gap` + 1. Does nothing if no spot at this
-## speed is fair.
-func add(course: Course, gap: int, kmh: int) -> void:
-	var spots: Array = ObstacleSpots.SPOTS.get(kmh, [])
+## speed and rope length is fair.
+func add(course: Course, gap: int, kmh: int, rope: float) -> void:
+	var spots: Array = ObstacleSpots.SPOTS.get(ObstacleSpots.key(kmh, rope), [])
 	if spots.is_empty():
 		return
 	active = active.filter(func(old: Obstacle) -> bool: return not old.done)

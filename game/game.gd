@@ -4,7 +4,8 @@ extends Node2D
 ## the score. It steps the ride and the course by hand each physics tick, so
 ## their order is explicit and the tests can drive them the same way.
 
-enum State { TITLE, SKIING, WIPEOUT, RESULTS }
+## SETUP picks the start; STEPPING_UP picks how the next pass gets harder.
+enum State { TITLE, SETUP, SKIING, STEPPING_UP, WIPEOUT, RESULTS }
 
 const CALLS := {
 	Scoring.Turn.TIGHT: ["RADICAL!", "GNARLY!", "BODACIOUS!", "TOTALLY TIGHT!", "COWABUNGA!"],
@@ -22,17 +23,22 @@ const TURN_LOOKS := {
 const WATER_PERIOD := 40.0  ## Must match PERIOD in water.gdshader.
 
 @export_group("Rules")
-## Boat speeds in km/h. Every run starts at the first, so scores compare; each
-## clean pass moves up one, 12 km/h at a time until the last. 58 is the sport's
-## top speed; everything faster is pure arcade.
+## The sport's boat speeds in km/h, easiest first. The player picks where to start,
+## and after each clean pass goes up one or takes a shorter rope. 58 is the
+## sport's top speed.
 ## After changing these or the ride, run tools/find_obstacle_spots.gd.
-@export var speeds_kmh: PackedInt32Array = [46, 58, 70, 82, 94, 100]
+@export var speeds_kmh: PackedInt32Array = [34, 37, 40, 43, 46, 49, 52, 55, 58]
+## The sport's rope lengths, easiest first. It goes on to 12 m and beyond, but the
+## ski cannot reach the buoys on those. A new length needs an entry in
+## Scoring.GRADES.
+@export var rope_lengths: PackedFloat32Array = [18.25, 16.0, 14.25, 13.0]
 
 @export_group("Obstacles")
 ## Chance of a swimmer or shark in each pass. The first pass never has one.
 @export_range(0.0, 1.0, 0.05) var obstacle_chance: float = 0.6
-## From this speed there may be a second one, never in the next gap along.
-@export var second_obstacle_from_kmh := 76
+## From this many steps above the easiest level there may be a second one, never
+## in the next gap along.
+@export var second_obstacle_from_step := 6
 @export_range(0.0, 1.0, 0.05) var second_obstacle_chance: float = 0.4
 ## How long before reaching an obstacle its warning sign may show.
 @export_range(1.0, 6.0, 0.1, "suffix:s") var warning_seconds: float = 4.0
@@ -42,7 +48,14 @@ const WATER_PERIOD := 40.0  ## Must match PERIOD in water.gdshader.
 @export_range(3.0, 15.0, 0.5, "suffix:s") var first_approach_seconds: float = 7.0
 @export_range(3.0, 15.0, 0.5, "suffix:s") var turnaround_seconds: float = 6.5
 @export_range(0.5, 10.0, 0.1, "suffix:m/s²") var boat_acceleration: float = 1.6
+## How fast the rope is taken in when a shorter one is picked.
+@export_range(0.2, 5.0, 0.1, "suffix:m/s") var rope_take_in: float = 1.0
+## From the exit gates to the choice of a harder pass.
+@export_range(0.0, 4.0, 0.1, "suffix:s") var step_up_delay: float = 1.5
 @export_range(0.5, 5.0, 0.1, "suffix:s") var wipeout_seconds: float = 2.4
+
+## The speed at which the engine sound tops out.
+@export var engine_top_kmh := 75.0
 
 @export_group("View")
 ## Metres that must fit on screen. The skier swings to about 14 m either side.
@@ -54,6 +67,7 @@ const WATER_PERIOD := 40.0  ## Must match PERIOD in water.gdshader.
 var state := State.TITLE
 var score := 0
 var speed_index := 0
+var rope_index := 0
 var streak := 0
 
 var _passes := 0
@@ -64,6 +78,11 @@ var _pass_buoys := 0
 var _pass_tight := 0
 var _top_buoys := 0
 var _top_kmh := 0
+var _top_rope := 0.0
+var _top_step := -1
+## Paid with the first clean pass, for starting above the easiest level.
+var _head_start := 0
+var _step_up_in := -1.0  ## Seconds until the choice comes up; negative when none is due.
 var _state_time := 0.0
 var _shake := 0.0
 var _camera_y := 0.0
@@ -76,6 +95,8 @@ var _pilot := Autopilot.new()
 @onready var water: ColorRect = $WaterLayer/Water
 @onready var hud: Hud = $UI/Hud
 @onready var title: TitleScreen = $UI/TitleScreen
+@onready var start_screen: StartScreen = $UI/StartScreen
+@onready var step_screen: StepScreen = $UI/StepScreen
 @onready var results: ResultsScreen = $UI/ResultsScreen
 @onready var pause_screen: PauseScreen = $UI/PauseScreen
 @onready var popups: Control = $UI/Popups
@@ -89,7 +110,11 @@ func _ready() -> void:
 	obstacles.hit.connect(_on_obstacle_hit)
 	obstacles.dodged.connect(_on_obstacle_dodged)
 	hud.pause_pressed.connect(set_paused.bind(true))
-	title.start_pressed.connect(start_run)
+	title.start_pressed.connect(show_setup)
+	start_screen.start_chosen.connect(_on_start_chosen)
+	start_screen.back_pressed.connect(show_title)
+	step_screen.faster_pressed.connect(step_up.bind(false))
+	step_screen.shorter_pressed.connect(step_up.bind(true))
 	results.again_pressed.connect(start_run)
 	results.menu_pressed.connect(show_title)
 	pause_screen.resume_pressed.connect(set_paused.bind(false))
@@ -97,25 +122,49 @@ func _ready() -> void:
 	pause_screen.menu_pressed.connect(show_title)
 
 	$UI.add_child(GlyphWarmer.new())
-	title.start_kmh = speeds_kmh[0]
+	start_screen.speeds = speeds_kmh
+	start_screen.ropes = rope_lengths
 	show_title()
 
 
 func show_title() -> void:
 	get_tree().paused = false
 	_enter(State.TITLE)
-	speed_index = 0
+	_go_to_start()
 	_pilot.sloppiness = 0.4
 	title.show_scores(false)
 	title.refresh()
 	_begin_ride()
 
 
+## The demo keeps skiing behind the choice of start.
+func show_setup() -> void:
+	_enter(State.SETUP)
+	start_screen.present(SaveData.start_kmh, SaveData.start_rope)
+
+
+func _on_start_chosen(new_speed: int, new_rope: int) -> void:
+	SaveData.start_kmh = speeds_kmh[new_speed]
+	SaveData.start_rope = rope_lengths[new_rope]
+	SaveData.save_to_disk()
+	start_run()
+
+
+## Sets the level to the start last chosen, or the easiest if it is not offered.
+func _go_to_start() -> void:
+	speed_index = maxi(speeds_kmh.find(SaveData.start_kmh), 0)
+	rope_index = maxi(rope_lengths.find(SaveData.start_rope), 0)
+	if not ObstacleSpots.skiable(speeds_kmh[speed_index], rope_lengths[rope_index]):
+		rope_index = 0
+
+
+## Starts a run from the chosen start. Skiing again keeps it.
 func start_run() -> void:
 	get_tree().paused = false
 	_enter(State.SKIING)
 	_pilot.sloppiness = 0.0  # It now times the coaching hints.
-	speed_index = 0
+	_go_to_start()
+	_head_start = Scoring.head_start(step())
 	score = 0
 	streak = 0
 	_passes = 0
@@ -123,27 +172,34 @@ func start_run() -> void:
 	_buoys = 0
 	_tight = 0
 	_top_buoys = 0
-	_top_kmh = speeds_kmh[0]
+	_top_kmh = speeds_kmh[speed_index]
+	_top_rope = rope_lengths[rope_index]
+	_top_step = step()
 	hud.reset()
 	_begin_ride()
-	hud.callout("HIT IT!", "%d KM/H" % speeds_kmh[speed_index], PunchText.Look.GOLD, 0.9)
+	hud.callout("HIT IT!", _level_name(), PunchText.Look.GOLD, 0.9)
 	Sfx.play(&"hit_it")
 
 
 func _enter(new_state: State) -> void:
+	var resuming := state == State.STEPPING_UP
 	state = new_state
 	_state_time = 0.0
 	title.visible = state == State.TITLE
-	hud.visible = state == State.SKIING or state == State.WIPEOUT
+	hud.visible = state in [State.SKIING, State.STEPPING_UP, State.WIPEOUT]
 	hud.slider.enabled = state == State.SKIING
+	start_screen.visible = state == State.SETUP
+	step_screen.visible = state == State.STEPPING_UP
 	results.visible = state == State.RESULTS
 	pause_screen.hide()
-	if state == State.TITLE or state == State.SKIING:
+	if state == State.TITLE or (state == State.SKIING and not resuming):
 		_play_wipe()
 
 
 func _begin_ride() -> void:
+	_step_up_in = -1.0
 	ride.boat_speed = target_speed()
+	ride.rope_length = target_rope()
 	ride.reset()
 	course.clear()
 	obstacles.clear()
@@ -156,6 +212,7 @@ func _begin_ride() -> void:
 func _begin_pass(entry_distance: float) -> void:
 	_pass_buoys = 0
 	_pass_tight = 0
+	course.sweet_spot_width = maxf(Scoring.GRADES[roundi(target_rope() * 100.0)].x, 0.3)
 	course.place(entry_distance, target_speed())
 	if state == State.SKIING and _passes > 0:
 		_scatter_obstacles()
@@ -165,17 +222,31 @@ func _scatter_obstacles() -> void:
 	if randf() >= obstacle_chance:
 		return
 	var kmh := speeds_kmh[speed_index]
+	var rope := target_rope()
 	var gap := randi_range(0, Course.BUOY_COUNT - 2)
-	obstacles.add(course, gap, kmh)
-	if kmh >= second_obstacle_from_kmh and randf() < second_obstacle_chance:
+	obstacles.add(course, gap, kmh, rope)
+	if step() >= second_obstacle_from_step and randf() < second_obstacle_chance:
 		# Any gap but this one and its neighbours, so each has room to recover.
 		var others := range(Course.BUOY_COUNT - 1).filter(func(g: int) -> bool: return absi(g - gap) > 1)
-		obstacles.add(course, others.pick_random(), kmh)
+		obstacles.add(course, others.pick_random(), kmh, rope)
 
 
 ## The boat's speed for the current level, in metres per second.
 func target_speed() -> float:
 	return speeds_kmh[speed_index] / 3.6
+
+
+func target_rope() -> float:
+	return rope_lengths[rope_index]
+
+
+## How many steps the current level is above the easiest one.
+func step() -> int:
+	return speed_index + rope_index
+
+
+func _level_name() -> String:
+	return "%d KM/H   %s" % [speeds_kmh[speed_index], Arcade.metres(target_rope())]
 
 
 func set_paused(on: bool) -> void:
@@ -197,11 +268,11 @@ func _notification(what: int) -> void:
 
 func _physics_process(delta: float) -> void:
 	_state_time += delta
-	if state == State.RESULTS:
+	if state == State.RESULTS or state == State.STEPPING_UP:
 		return
 	var lean := 0.0
 	match state:
-		State.TITLE:
+		State.TITLE, State.SETUP:
 			lean = _pilot.lean(ride, course)
 		State.SKIING:
 			lean = player_lean()
@@ -217,6 +288,7 @@ func _physics_process(delta: float) -> void:
 				return
 
 	ride.boat_speed = move_toward(ride.boat_speed, target_speed(), boat_acceleration * delta)
+	ride.rope_length = move_toward(ride.rope_length, target_rope(), rope_take_in * delta)
 	var from := ride.skier_pos
 	ride.step(delta, lean)
 	if state != State.WIPEOUT:
@@ -225,6 +297,10 @@ func _physics_process(delta: float) -> void:
 		obstacles.check(from, ride.skier_pos)
 	if state == State.SKIING:
 		_update_hint()
+		if _step_up_in >= 0.0:
+			_step_up_in -= delta
+			if _step_up_in < 0.0:
+				_offer_step_up()
 
 
 ## The slider when it is held, otherwise keys or a stick.
@@ -236,7 +312,7 @@ func player_lean() -> float:
 
 func _on_gate_reached(is_exit: bool, passed: bool) -> void:
 	if state == State.SKIING and passed:
-		_award(Scoring.gate_points(speeds_kmh[speed_index]), ride.skier_pos)
+		_award(Scoring.GATE_POINTS, ride.skier_pos)
 		Sfx.play(&"gate")
 		effects.ring(ride.skier_pos, 4.0, Arcade.GREEN)
 		if not is_exit:
@@ -257,8 +333,7 @@ func _on_buoy_reached(index: int, rounded: bool, outside: float, at: Vector2) ->
 		return
 
 	if rounded:
-		var turn := Scoring.grade(outside)
-		var points := Scoring.buoy_points(turn, streak, speeds_kmh[speed_index])
+		var turn := Scoring.grade(outside, target_rope())
 		streak += 1
 		_buoys += 1
 		_pass_buoys += 1
@@ -266,7 +341,7 @@ func _on_buoy_reached(index: int, rounded: bool, outside: float, at: Vector2) ->
 			_tight += 1
 			_pass_tight += 1
 			_shake = maxf(_shake, 0.35)
-		_award(points, at)
+		_award(Scoring.TURN_POINTS[turn], at)
 		hud.callout((CALLS[turn] as Array).pick_random(), "", TURN_LOOKS[turn], 0.35)
 		# The pitch climbs through the pass.
 		Sfx.play(TURN_SOUNDS[turn], pow(2.0, index / 12.0))
@@ -291,35 +366,96 @@ func _on_obstacle_hit(kind: Obstacles.Kind, at: Vector2) -> void:
 
 
 func _on_obstacle_dodged(_kind: Obstacles.Kind, at: Vector2) -> void:
-	_award(Scoring.dodge_points(speeds_kmh[speed_index]), at)
+	_award(Scoring.DODGE_POINTS, at)
 	Sfx.play(&"gate", 1.2)
 
 
-## The sport scores a run as buoys at a speed, such as 4 @ 55 km/h.
+## The sport names a result by buoys, speed and rope, such as 4 @ 55 km/h, 16 m.
 func _note_top_pass() -> void:
-	var kmh := speeds_kmh[speed_index]
-	if kmh > _top_kmh or (kmh == _top_kmh and _pass_buoys > _top_buoys):
-		_top_kmh = kmh
+	if step() > _top_step or (step() == _top_step and _pass_buoys > _top_buoys):
+		_top_step = step()
+		_top_kmh = speeds_kmh[speed_index]
+		_top_rope = target_rope()
 		_top_buoys = _pass_buoys
 
 
 ## Reaching the exit gates means all six were rounded: a miss ends the run.
 func _finish_pass() -> void:
 	_passes += 1
-	if state == State.SKIING:
-		_clean_passes += 1
-		_award(Scoring.pass_points(_pass_tight, speeds_kmh[speed_index]), ride.skier_pos + Vector2(0.0, -4.0))
-		var faster := speed_index < speeds_kmh.size() - 1
-		if faster:
-			speed_index += 1
-			hud.pop_multiplier()
-		hud.callout("PERFECT PASS!" if _pass_tight == Course.BUOY_COUNT else "CLEAN PASS!",
-				"FASTER!  %d KM/H" % speeds_kmh[speed_index] if faster else "TOP SPEED!",
-				PunchText.Look.PINK, 1.6)
-		Sfx.play(&"level_up")
-		effects.burst(ride.skier_pos, 40, 16.0, Vector2.UP * ride.boat_speed * 0.7)
-		_shake = 0.6
+	if state != State.SKIING:
+		_begin_next_pass()
+		return
+	_clean_passes += 1
+	var small := ""
+	_award(Scoring.pass_points(_pass_tight), ride.skier_pos + Vector2(0.0, -4.0))
+	if _head_start > 0:
+		score += _head_start
+		hud.score = score
+		small = "HEAD START BONUS  +%s" % Scoring.with_commas(_head_start)
+		_head_start = 0
+	elif not can_step_up():
+		small = "TOP LEVEL!  KEEP GOING"
+	hud.callout("PERFECT PASS!" if _pass_tight == Course.BUOY_COUNT else "CLEAN PASS!",
+			small, PunchText.Look.PINK, 1.1)
+	Sfx.play(&"level_up")
+	effects.burst(ride.skier_pos, 40, 16.0, Vector2.UP * ride.boat_speed * 0.7)
+	_shake = 0.6
+	if can_step_up():
+		_step_up_in = step_up_delay
+	else:
+		_begin_next_pass()
+
+
+func _begin_next_pass() -> void:
 	_begin_pass(-ride.skier_pos.y + target_speed() * turnaround_seconds)
+
+
+func can_go_faster() -> bool:
+	return speed_index < speeds_kmh.size() - 1
+
+
+func can_go_shorter() -> bool:
+	return (rope_index < rope_lengths.size() - 1
+			and ObstacleSpots.skiable(speeds_kmh[speed_index], rope_lengths[rope_index + 1]))
+
+
+func can_step_up() -> bool:
+	return can_go_faster() or can_go_shorter()
+
+
+## Stops the world until the player picks a faster boat or a shorter rope.
+func _offer_step_up() -> void:
+	_enter(State.STEPPING_UP)
+	get_tree().paused = true
+	Sfx.set_ride(0.0, 0.0, 1.0)
+	var faster := ""
+	var faster_note := "TOP SPEED"
+	if can_go_faster():
+		faster = "%d KM/H" % speeds_kmh[speed_index + 1]
+		faster_note = "NOW %d KM/H" % speeds_kmh[speed_index]
+	var shorter := ""
+	var shorter_note := "SHORTEST ROPE"
+	if can_go_shorter():
+		shorter = Arcade.metres(rope_lengths[rope_index + 1])
+		shorter_note = "NOW %s" % Arcade.metres(target_rope())
+	elif rope_index < rope_lengths.size() - 1:
+		shorter_note = "TOO SLOW FOR %s" % Arcade.metres(rope_lengths[rope_index + 1])
+	step_screen.present(faster, faster_note, shorter, shorter_note)
+
+
+func step_up(shorter: bool) -> void:
+	if state != State.STEPPING_UP:
+		return
+	if shorter:
+		rope_index += 1
+	else:
+		speed_index += 1
+	get_tree().paused = false
+	_enter(State.SKIING)
+	_begin_next_pass()
+	hud.pop_level()
+	hud.callout("HIT IT!", _level_name(), PunchText.Look.GOLD, 0.7)
+	Sfx.play(&"hit_it")
 
 
 func _award(points: int, at: Vector2) -> void:
@@ -352,7 +488,7 @@ func _wipe_out(reason: String) -> void:
 func _finish_run() -> void:
 	var run := {
 		"score": score, "top_buoys": _top_buoys,
-		"top_kmh": _top_kmh, "clean_passes": _clean_passes,
+		"top_kmh": _top_kmh, "top_rope": _top_rope, "clean_passes": _clean_passes,
 	}
 	var place := SaveData.record_run(run)
 	var shown := run.duplicate()
@@ -378,11 +514,11 @@ func _update_hint() -> void:
 
 func _process(delta: float) -> void:
 	hud.buoy_marks = course.marks
-	hud.set_speed(ride.boat_speed * 3.6, Scoring.multiplier(speeds_kmh[speed_index]))
+	hud.set_level(ride.boat_speed * 3.6, target_rope())
 	_update_camera(delta)
 	_update_warnings()
 	var moving := state == State.SKIING or state == State.WIPEOUT
-	var top := speeds_kmh[-1] / 3.6
+	var top := engine_top_kmh / 3.6
 	Sfx.set_ride(ride.boat_speed / top if moving else 0.0, ride.spray_amount if moving else 0.0, delta)
 
 
@@ -396,7 +532,7 @@ func _update_camera(delta: float) -> void:
 		_camera_y = ride.drawn_boat_pos.y
 	# Straight behind the boat, the skier sits just above the slider.
 	var boat_screen_y := screen.y - slider_space - (ride.rope_length + 1.5) * zoom
-	if state == State.TITLE:
+	if state == State.TITLE or state == State.SETUP:
 		# Pulled back, so the demo skier shows between the logo and the panel.
 		zoom *= title_zoom
 		boat_screen_y = screen.y * 0.39
@@ -444,7 +580,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				if event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"ui_cancel"):
 					title.show_scores(false)
 			elif event.is_action_pressed(&"ui_accept"):
-				start_run()
+				get_viewport().set_input_as_handled()
+				show_setup()
 		State.SKIING:
 			if event.is_action_pressed(&"pause"):
 				set_paused(true)

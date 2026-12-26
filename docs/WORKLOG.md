@@ -1,5 +1,15 @@
 # Work log
 
+## 25 December 2026, real slalom scoring (version 1.2)
+
+Bill asked for the sport's own speeds, ropes and scoring. SKI! now opens a screen to pick
+the starting speed and rope; each step up is worth one average pass, paid with the first
+clean pass. After each clean pass the player picks a faster boat or a shorter rope. Speed
+multipliers and streak points are gone, and best scores start afresh. Ride physics untouched.
+**Measured:** 12 m and shorter miss every buoy at any speed, 13 m works from 46 km/h.
+**Checked:** the autopilot skis all 32 levels offered, tests, and screenshots of every
+screen by keyboard. **Not checked:** a person playing it, touch, the web build.
+
 ## 25 December 2026, easier (version 1.1)
 
 Some players found it too hard. Runs start one step slower, at 46 km/h, and the rope

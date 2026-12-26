@@ -9,27 +9,28 @@ progress is in [WORKLOG.md](WORKLOG.md).
 ## The loop
 
 1. **Title.** An autopilot skis behind the logo (arcade attract mode). Press SKI!
-   Every run starts at 46 km/h, so scores compare.
+   Then pick the boat speed and rope length to start at, with the bonus that start pays.
 2. **Approach.** "HIT IT!" Pull out to the left as the 3, 2, 1 marks go by a second
    apart, then cut right through the checkered start gates.
 3. **Course.** Gates, six buoys alternating right and left, gates. From the second
    pass on there may be a swimmer or a shark between two buoys.
-4. **Between passes.** The boat speeds up and every buoy is worth more.
+4. **Between passes.** The game stops and asks: faster boat or shorter rope? With neither
+   left (58 km/h, 13 m) the passes just keep coming.
 5. **One wipeout** (a missed buoy or a collision) ends the run, then results and
    best scores. Missing a gate only loses its bonus.
 
 ## Why it gets hard
 
-The rope is 16 m, the sport's first shortening from 18.25 m. A full-lean swing
-clears the buoys by about 2.2 m at 46 km/h, and by about 1 m at 100.
-Points reward passing close: within 0.7 m is best, and turning too early misses.
-The moment to swap sides also narrows, from 1.6 s of leeway to about a quarter second.
+Speeds go from 34 to 58 km/h in steps of 3, ropes from 18.25 m to 13 m, both as in the
+sport. At 58 km/h a full-lean swing clears the buoys by about 3.1 m on 18.25 m, 2.0 on
+16, 1.0 on 14.25 and 0.2 on 13. What counts as tight or good scales with the rope
+(`Scoring.GRADES`), and turning too early misses. The leeway in when to swap sides goes
+from about 2.1 s at the easiest level to 0.9 s at the hardest.
 
 Obstacles only appear at spots listed in `game/obstacle_spots.gd`. The tool that
-writes the list skis each gap at each speed 65 times, swapping sides at different
+writes the list skis each gap at each speed and rope 65 times, swapping sides at different
 moments, and keeps a spot only if at least half the usual leeway (never under a
-quarter second) still clears it and rounds the next buoy. No spot is fair at
-100 km/h, so there are none there.
+quarter second) still clears it and rounds the next buoy.
 
 ## Structure
 
@@ -41,6 +42,7 @@ quarter second) still clears it and rounds the next buoy. No spot is fair at
 | `game/obstacles.gd` | Swimmers and sharks: placing, judging, drawing. |
 | `tools/find_obstacle_spots.gd` | Writes the list of fair spots. Rerun after changing the ride, rope, speeds or course. |
 | `game/autopilot.gd` | Skis the course for the title screen and the tests. |
+| `ui/start_screen.gd`, `ui/step_screen.gd` | Picking the start; picking how each next pass gets harder. |
 | `ui/` | Logo and callout text, HUD, lean slider, screens. |
 | `autoload/save_data.gd` | Best scores and settings in `user://`. |
 | `autoload/sfx.gd` | Sounds and music. |

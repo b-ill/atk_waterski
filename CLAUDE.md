@@ -49,13 +49,18 @@ one-handed reach at the buoy may come later; not now.
 ## Design direction
 
 - Look: over-the-top 90s arcade, with punched-up text (`ui/punch_text.gd`).
-- Difficulty is boat speed, with points rising to match. The skill is turning
-  close to the buoy. If the ride is retuned, run the tests: they show how wide
-  the skier passes each buoy at every speed, and refit `game/autopilot.gd`.
+- Difficulty is boat speed and rope length, in the sport's own steps (34 to 58 km/h by 3;
+  18.25, 16, 14.25, 13 m). The player picks the start, and after each clean pass picks a
+  faster boat or a shorter rope. A buoy is worth the same at every level; each step up
+  counts as one average pass (2,500), paid as a head start on the first clean pass.
+  The skill is turning close to the buoy. If the ride is retuned, run the tests: they show how wide
+  the skier passes each buoy on every level, and refit `game/autopilot.gd`.
   Then rerun `tools/find_obstacle_spots.gd`, which keeps obstacles avoidable.
-- Every run starts at 46 km/h. The rope is 16 m, set in `ride.tscn`, and does not
-  change during a run.
-  One missed buoy or collision ends the run; a missed gate only loses its bonus. The rope is drawn in one constant colour.
+- Speeds and ropes are lists on the Game node. The rope in `ride.tscn` is only for the
+  sandbox. Levels the ride cannot ski are left out of `game/obstacle_spots.gd`, and the
+  game does not offer them: 13 m needs 46 km/h, and 12 m or less is out of reach.
+  A new rope length also needs an entry in `Scoring.GRADES`.
+- One missed buoy or collision ends the run; a missed gate only loses its bonus. The rope is drawn in one constant colour.
 - The water stays calm and low-contrast: it must not draw the eye.
 - The web build is to be hosted on GitHub Pages from the `gh-pages` branch.
 - Long-term idea: 3-event skiing (slalom, jump, trick). Jump could reuse the

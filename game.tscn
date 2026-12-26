@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://ui/results_screen.gd" id="8_results"]
 [ext_resource type="Script" path="res://ui/pause_screen.gd" id="9_pause"]
 [ext_resource type="Shader" path="res://ui/wipe.gdshader" id="10_wipe"]
+[ext_resource type="Script" path="res://ui/start_screen.gd" id="12_start"]
+[ext_resource type="Script" path="res://ui/step_screen.gd" id="13_step"]
 
 [sub_resource type="ShaderMaterial" id="water_material"]
 shader = ExtResource("5_water")
@@ -65,6 +67,20 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("7_title")
+
+[node name="StartScreen" type="Control" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("12_start")
+
+[node name="StepScreen" type="Control" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("13_step")
 
 [node name="ResultsScreen" type="Control" parent="UI"]
 visible = false

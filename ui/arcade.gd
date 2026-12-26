@@ -39,6 +39,8 @@ static func button(text: String, size: int, fill: Color, on_press: Callable) -> 
 	var pressed := panel(fill.darkened(0.25), YELLOW, 0.18)
 	pressed.shadow_offset = Vector2(2.0, 2.0)
 	made.add_theme_stylebox_override("pressed", pressed)
+	made.add_theme_stylebox_override("disabled", panel(Color("4a4160"), Color("8a80a0"), 0.18))
+	made.add_theme_color_override("font_disabled_color", Color("a79fbd"))
 	made.pressed.connect(func() -> void:
 		Sfx.play(&"click")
 		on_press.call())
@@ -60,6 +62,16 @@ static func place(control: Control, anchor: Vector2, box: Rect2) -> void:
 
 static func fill_parent(control: Control) -> void:
 	control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+## 18.25 as "18.25 M", 16.0 as "16 M".
+static func metres(length: float) -> String:
+	return "%s M" % String.num(length, 2).trim_suffix(".0")
+
+
+## American skiers name a rope by the feet taken off a 75 foot line.
+static func feet_off(length: float) -> String:
+	return "%d OFF" % floori(75.0 - length * 3.28084)
 
 
 static func mph(kmh: float) -> int:

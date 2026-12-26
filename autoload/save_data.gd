@@ -6,16 +6,19 @@ extends Node
 ## browser's own storage on the web, so web scores stay with that browser.
 
 ## Renamed whenever the rules change enough that old scores stop comparing.
-## Earlier files are left alone: save.cfg (chosen starting speed) and scores.cfg
-## (three misses).
-const DEFAULT_PATH := "user://scores_v3.cfg"
+## Earlier files are left alone: save.cfg (chosen starting speed), scores.cfg
+## (three misses), scores_v3.cfg (points multiplied by speed).
+const DEFAULT_PATH := "user://scores_v4.cfg"
 const TOP_RUNS_KEPT := 5
 
 var path := DEFAULT_PATH
-## Best first. Each run: score, top_buoys, top_kmh, clean_passes.
+## Best first. Each run: score, top_buoys, top_kmh, top_rope, clean_passes.
 var top_runs: Array[Dictionary] = []
 var muted := false
 var runs_finished := 0
+## Where the player last chose to start.
+var start_kmh := 46
+var start_rope := 16.0
 
 
 func _ready() -> void:
@@ -51,6 +54,8 @@ func save_to_disk() -> void:
 	file.set_value("scores", "top_runs", top_runs)
 	file.set_value("scores", "runs_finished", runs_finished)
 	file.set_value("settings", "muted", muted)
+	file.set_value("settings", "start_kmh", start_kmh)
+	file.set_value("settings", "start_rope", start_rope)
 	var error := file.save(path)
 	if error != OK:
 		push_warning("Could not save scores: %s" % error_string(error))
@@ -62,7 +67,9 @@ func load_from_disk() -> void:
 	if file.load(path) != OK:
 		return  # First launch.
 	for run: Dictionary in file.get_value("scores", "top_runs", []):
-		if run.has_all(["score", "top_buoys", "top_kmh", "clean_passes"]):
+		if run.has_all(["score", "top_buoys", "top_kmh", "top_rope", "clean_passes"]):
 			top_runs.append(run)
 	runs_finished = file.get_value("scores", "runs_finished", 0)
 	muted = file.get_value("settings", "muted", false)
+	start_kmh = file.get_value("settings", "start_kmh", start_kmh)
+	start_rope = file.get_value("settings", "start_rope", start_rope)

@@ -15,7 +15,7 @@ var warnings: PackedFloat32Array = []
 var _shown_score := 0.0
 var _score_text: PunchText
 var _speed_text: PunchText
-var _multiplier_text: PunchText
+var _rope_text: PunchText
 var _streak_text: PunchText
 var _callout: PunchText
 var _callout_small: PunchText
@@ -30,7 +30,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_score_text = _add(PunchText.make("0", 62, PunchText.Look.GOLD, 0.0), 0.0, Rect2(-348, 14, 330, 70))
 	_speed_text = _add(PunchText.make("", 40, PunchText.Look.CYAN, 1.0), 0.0, Rect2(-10, 12, 270, 50))
-	_multiplier_text = _add(PunchText.make("", 34, PunchText.Look.PINK, 1.0), 0.0, Rect2(-10, 62, 270, 44))
+	_rope_text = _add(PunchText.make("", 34, PunchText.Look.PINK, 1.0), 0.0, Rect2(-10, 62, 270, 44))
 	_streak_text = _add(PunchText.make("", 34, PunchText.Look.GREEN, 0.0), 0.0, Rect2(-348, 148, 330, 44))
 	_callout = _add(PunchText.make("", 104, PunchText.Look.GOLD), 0.33, Rect2(-355, -80, 710, 150))
 	_callout_small = _add(PunchText.make("", 46, PunchText.Look.CYAN), 0.33, Rect2(-355, 62, 710, 64))
@@ -67,14 +67,14 @@ func reset() -> void:
 	set_hint("")
 
 
-func set_speed(kmh: float, multiplier: int) -> void:
+func set_level(kmh: float, rope: float) -> void:
 	_speed_text.text = "%d KM/H" % roundi(kmh)
-	_multiplier_text.text = "%d MPH  x%d" % [Arcade.mph(kmh), multiplier]
+	_rope_text.text = "%s ROPE" % Arcade.metres(rope)
 
 
-func pop_multiplier() -> void:
+func pop_level() -> void:
 	_speed_text.punch(1.8)
-	_multiplier_text.punch(1.8)
+	_rope_text.punch(1.8)
 
 
 func set_streak(streak: int) -> void:
